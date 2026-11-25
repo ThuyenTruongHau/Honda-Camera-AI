@@ -3,8 +3,6 @@ from multiprocessing import Manager, Process
 import math
 import time
 from shared.logger import get_logger
-from typing import List, Dict, Any
-from core.database import get_collection
 from services.camera_process_worker import start_camera_threads
 from services.yolo_detector import YoloDetector
 from core.config import settings
@@ -116,9 +114,6 @@ class CameraOrchestratorService:
                 'roi': c.get('roi', []), # Lưu lại ROI để dùng cho logic AI sau này
                 'group_id': c.get('group_id', 0) # Lưu lại group_id để dùng cho monitor
             })
-
-        #Tìm cách hold cho xong config mới chạy
-        # time.sleep(5)
 
         camera_groups, total = self._devide_camera_urls()
 

@@ -67,7 +67,7 @@ class DetectionEvidence:
             except FileExistsError:
                 continue
 
-    def record(self, camera_id, frame, boxes, names, rois, labels, captured_at, normalize_roi_names=False, camera_name=None, **context):
+    def record(self, camera_id, frame, boxes, names, rois, labels, normalize_roi_names=False, camera_name=None):
         camera_name = camera_name or camera_id
         now = time.monotonic()
         image_due = (self.config.get("debug_save_snapshots", False) and
@@ -84,42 +84,41 @@ class DetectionEvidence:
         else:
             roi_keys = {str(r["name"]): str(r["name"]) for r in rois}
         logger = get_logger("camera_ai_service")
-        if image_due:
-            self.last_image[camera_id] = now
-            temporary = None
-            try:
-                import cv2
-                directory = Path(self.config.get("debug_snapshot_dir", "logs/snapshots"))
-                canvas = frame.copy()
-                for box in details:
-                    x1, y1, x2, y2 = map(int, box["xyxy"])
-                    cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 180, 0), 2)
-                    cv2.putText(canvas, f'{box["label"]} {box["confidence"]:.2f}',
-                                (x1, max(15, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 180, 0), 1)
-                for roi in rois:
-                    name = str(roi["name"])
-                    label = labels.get(roi_keys[name])
-                    if label not in ("hang", "trong"):
-                        continue
-                    color = (0, 0, 255) if label == "hang" else (0, 255, 0)
-                    x1, y1, x2, y2 = (int(roi[k]) for k in ("x1", "y1", "x2", "y2"))
-                    cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
-                    cv2.putText(canvas, f"{name}: {label}", (x1, max(15, y1 - 8)),
-                                cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1)
-                ok, encoded = cv2.imencode(".jpg", canvas)
-                if not ok:
-                    raise OSError("JPEG encoding failed")
-                image_path, temporary = self._reserve_image(directory, camera_name)
-                temporary.write_bytes(encoded.tobytes())
-                temporary.replace(image_path)
-                logger.info("SNAPSHOT camera_id=%s camera_name=%s file=%s", camera_id, camera_name, image_path)
-            except Exception as exc:
-                if temporary is not None:
-                    try:
-                        temporary.unlink(missing_ok=True)
-                    except OSError:
-                        pass
-                logger.warning("SNAPSHOT_FAILED camera_id=%s error_type=%s", camera_id, type(exc).__name__)
+        self.last_image[camera_id] = now
+        temporary = None
+        try:
+            import cv2
+            directory = Path(self.config.get("debug_snapshot_dir", "logs/snapshots"))
+            canvas = frame.copy()
+            for box in details:
+                x1, y1, x2, y2 = map(int, box["xyxy"])
+                cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 180, 0), 2)
+                cv2.putText(canvas, f'{box["label"]} {box["confidence"]:.2f}',
+                            (x1, max(15, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 180, 0), 1)
+            for roi in rois:
+                name = str(roi["name"])
+                label = labels.get(roi_keys[name])
+                if label not in ("hang", "trong"):
+                    continue
+                color = (0, 0, 255) if label == "hang" else (0, 255, 0)
+                x1, y1, x2, y2 = (int(roi[k]) for k in ("x1", "y1", "x2", "y2"))
+                cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
+                cv2.putText(canvas, f"{name}: {label}", (x1, max(15, y1 - 8)),
+                            cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1)
+            ok, encoded = cv2.imencode(".jpg", canvas)
+            if not ok:
+                raise OSError("JPEG encoding failed")
+            image_path, temporary = self._reserve_image(directory, camera_name)
+            temporary.write_bytes(encoded.tobytes())
+            temporary.replace(image_path)
+            logger.info("SNAPSHOT camera_id=%s camera_name=%s file=%s", camera_id, camera_name, image_path)
+        except Exception as exc:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+            logger.warning("SNAPSHOT_FAILED camera_id=%s error_type=%s", camera_id, type(exc).__name__)
 
     def prune(self, active_ids):
         for cid in list(self.last_image):

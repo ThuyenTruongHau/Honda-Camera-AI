@@ -3,9 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from shared.logger import setup_logger
 from core.config import settings
-import sys
-import os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 logger = setup_logger("camera_ai_service", settings.log_level, "ai", settings.log_dir)
 

@@ -1,0 +1,12 @@
+2026-11-20 14:27:25,177 INFO pid=34976 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-110-554-102 epoch=51539612225 attempt=1
+2026-11-20 14:27:25,178 INFO pid=34976 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-142-554-102 epoch=51539612777 attempt=1
+2026-11-20 14:27:25,180 INFO pid=34976 thread=Thread-4 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-137-554-102 epoch=51539612487 attempt=1
+2026-11-20 14:27:25,184 INFO pid=34976 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-166-554-102 epoch=51539613369 attempt=1
+2026-11-20 14:27:25,185 INFO pid=34976 thread=Thread-5 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-149-554-102 epoch=51539612874 attempt=1
+2026-11-20 14:27:29,250 INFO pid=34976 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-110-554-102 epoch=51539612225 source_size=640x480 output_size=640x480
+2026-11-20 14:27:31,001 INFO pid=34976 thread=Thread-6 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-114-554-102 epoch=51539612270 attempt=1
+2026-11-20 14:27:31,005 INFO pid=34976 thread=Thread-7 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-127-554-102 epoch=51539612456 attempt=1
+2026-11-20 14:27:31,010 INFO pid=34976 thread=Thread-8 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-136-554-102 epoch=51539612539 attempt=1
+2026-11-20 14:27:33,277 INFO pid=34976 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-137-554-102 epoch=51539612487 source_size=640x480 output_size=640x480
+2026-11-20 14:27:37,324 INFO pid=34976 thread=Thread-5 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-149-554-102 epoch=51539612874 frames_received=0
+2026-11-20 14:27:40,146 INFO pid=34976 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-137-554-102 epoch=51539612487 frames_received=22

@@ -12,7 +12,7 @@ from services.yolo_detector import YoloDetector
 
 
 # Keep the reference options explicit so changes to service defaults cannot
-# silently change the prediction contract established by test_model_engine.py.
+# silently change the service baseline (the manual engine viewer uses 736x736).
 REFERENCE_OPTIONS = {
     "device": 0,
     "conf": 0.4,

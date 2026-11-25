@@ -29,10 +29,6 @@ class DetectionBatch(BaseModel):
     cluster: ClusterMetadata = Field(alias="_cluster")
 
     @property
-    def worker_id(self):
-        return self.cluster.worker_id
-
-    @property
     def points(self):
         return self.__pydantic_extra__
 

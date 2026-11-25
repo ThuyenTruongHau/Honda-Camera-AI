@@ -1,0 +1,67 @@
+2026-11-20 09:35:00,596 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-106-554-102 epoch=51539611762 attempt=1
+2026-11-20 09:35:00,596 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-140-554-102 epoch=51539612059 attempt=1
+2026-11-20 09:35:00,598 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 attempt=1
+2026-11-20 09:35:03,399 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 attempt=1
+2026-11-20 09:35:04,664 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-106-554-102 epoch=51539611762 source_size=640x480 output_size=640x480
+2026-11-20 09:35:08,701 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-140-554-102 epoch=51539612059 source_size=640x480 output_size=640x480
+2026-11-20 09:35:12,764 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 source_size=640x480 output_size=640x480
+2026-11-20 09:35:13,760 WARNING pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 frames_received=2
+2026-11-20 09:35:15,771 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 attempt=2
+2026-11-20 09:35:16,821 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 source_size=640x480 output_size=640x480
+2026-11-20 09:35:17,974 WARNING pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 frames_received=2
+2026-11-20 09:35:19,985 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 attempt=2
+2026-11-20 09:35:20,862 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 source_size=640x480 output_size=640x480
+2026-11-20 09:35:24,913 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 source_size=640x480 output_size=640x480
+2026-11-20 09:35:27,110 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-165-554-102 epoch=51539612538 frames_received=9
+2026-11-20 09:35:27,179 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-106-554-102 epoch=51539611762 frames_received=69
+2026-11-20 09:35:27,207 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-117-554-102 epoch=51539611762 frames_received=22
+2026-11-20 09:35:27,246 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-140-554-102 epoch=51539612059 frames_received=57
+2026-11-20 09:35:27,530 INFO pid=34628 thread=Thread-5 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-103-554-102 epoch=51539611723 attempt=1
+2026-11-20 09:35:27,534 INFO pid=34628 thread=Thread-6 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-118-554-102 epoch=51539611744 attempt=1
+2026-11-20 09:35:27,536 INFO pid=34628 thread=Thread-7 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-126-554-102 epoch=51539611948 attempt=1
+2026-11-20 09:35:27,537 INFO pid=34628 thread=Thread-8 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-185-554-102 epoch=51539612999 attempt=1
+2026-11-20 09:35:27,547 INFO pid=34628 thread=Thread-11 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-193-554-102 epoch=51539613069 attempt=1
+2026-11-20 09:35:27,550 INFO pid=34628 thread=Thread-9 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-161-554-102 epoch=51539612513 attempt=1
+2026-11-20 09:35:27,553 INFO pid=34628 thread=Thread-12 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-192-554-102 epoch=51539613071 attempt=1
+2026-11-20 09:35:27,554 INFO pid=34628 thread=Thread-14 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-150-554-102 epoch=51539612356 attempt=1
+2026-11-20 09:35:31,582 INFO pid=34628 thread=Thread-13 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-164-554-102 epoch=51539612525 attempt=1
+2026-11-20 09:35:31,621 INFO pid=34628 thread=Thread-5 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-103-554-102 epoch=51539611723 source_size=1280x720 output_size=640x480
+2026-11-20 09:35:35,629 INFO pid=34628 thread=Thread-10 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-188-554-102 epoch=51539613057 frames_received=0
+2026-11-20 09:35:35,654 INFO pid=34628 thread=Thread-6 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-118-554-102 epoch=51539611744 source_size=640x480 output_size=640x480
+2026-11-20 09:35:36,013 WARNING pid=34628 thread=Thread-6 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-118-554-102 epoch=51539611744 frames_received=2
+2026-11-20 09:35:37,435 INFO pid=34628 thread=Thread-6 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-118-554-102 epoch=51539611744 frames_received=2
+2026-11-20 09:35:37,648 INFO pid=34628 thread=Thread-5 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-103-554-102 epoch=51539611723 frames_received=20
+2026-11-20 09:35:39,707 INFO pid=34628 thread=Thread-8 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-185-554-102 epoch=51539612999 frames_received=0
+2026-11-20 12:50:22,473 INFO pid=34628 thread=MainThread camera_ai_service MODEL_ENV torch=2.8.0+cu126 ultralytics=8.4.211 opencv=5.0.0 cuda_available=True
+2026-11-20 12:50:22,629 INFO pid=34628 thread=MainThread camera_ai_service MODEL_LOADING weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine sha256=eadf448cc09a22d074cdd0339de3017e238cda80e23db9f3f32c97050ae794d8 device=0 options={'conf': 0.4, 'iou': 0.45, 'imgsz': [480, 640], 'classes': [0], 'verbose': False}
+2026-11-20 12:50:25,331 INFO pid=34628 thread=MainThread camera_ai_service MODEL_READY weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine device=0 classes={0: 'hang'}
+2026-11-20 12:51:09,677 ERROR pid=34628 thread=MainThread camera_ai_service MODEL_FAILED error_type=ValueError reason=input size (5, 3, 480, 640) is outside the TensorRT optimization profile
+2026-11-20 13:46:35,927 INFO pid=34628 thread=MainThread camera_ai_service MODEL_ENV torch=2.8.0+cu126 ultralytics=8.4.211 opencv=5.0.0 cuda_available=True
+2026-11-20 13:46:36,063 INFO pid=34628 thread=MainThread camera_ai_service MODEL_LOADING weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine sha256=eadf448cc09a22d074cdd0339de3017e238cda80e23db9f3f32c97050ae794d8 device=0 options={'conf': 0.4, 'iou': 0.45, 'imgsz': [480, 640], 'classes': [0], 'verbose': False}
+2026-11-20 13:46:38,533 INFO pid=34628 thread=MainThread camera_ai_service MODEL_READY weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine device=0 classes={0: 'hang'}
+2026-11-20 13:47:24,758 ERROR pid=34628 thread=MainThread camera_ai_service MODEL_FAILED error_type=ValueError reason=input size (5, 3, 480, 640) is outside the TensorRT optimization profile
+2026-11-20 14:42:33,630 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 attempt=1
+2026-11-20 14:42:36,428 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 attempt=1
+2026-11-20 14:42:37,719 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 source_size=640x480 output_size=640x480
+2026-11-20 14:42:38,073 WARNING pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 frames_received=2
+2026-11-20 14:42:39,435 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-142-554-102 epoch=51539612804 attempt=1
+2026-11-20 14:42:39,439 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-158-554-102 epoch=51539613080 attempt=1
+2026-11-20 14:42:40,085 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 attempt=2
+2026-11-20 14:42:41,763 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 source_size=640x480 output_size=640x480
+2026-11-20 14:42:43,440 WARNING pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 frames_received=2
+2026-11-20 14:42:45,454 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 attempt=2
+2026-11-20 14:42:45,807 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-142-554-102 epoch=51539612804 source_size=640x480 output_size=640x480
+2026-11-20 14:42:49,870 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 source_size=640x480 output_size=640x480
+2026-11-20 14:42:50,026 WARNING pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 frames_received=3
+2026-11-20 14:42:52,037 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 attempt=3
+2026-11-20 14:42:53,919 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 source_size=640x480 output_size=640x480
+2026-11-20 14:42:54,309 WARNING pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 frames_received=4
+2026-11-20 14:42:56,321 INFO pid=34628 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-178-554-102 epoch=51539613656 attempt=3
+2026-11-20 14:42:57,966 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-158-554-102 epoch=51539613080 source_size=640x480 output_size=640x480
+2026-11-20 14:42:59,008 INFO pid=34628 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-142-554-102 epoch=51539612804 frames_received=30
+2026-11-20 14:42:59,022 INFO pid=34628 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-158-554-102 epoch=51539613080 frames_received=4
+2026-11-20 14:43:02,010 INFO pid=34628 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-165-554-102 epoch=51539613159 frames_received=3
+2026-11-20 14:46:21,315 INFO pid=34628 thread=MainThread camera_ai_service MODEL_ENV torch=2.8.0+cu126 ultralytics=8.4.211 opencv=5.0.0 cuda_available=True
+2026-11-20 14:46:21,453 INFO pid=34628 thread=MainThread camera_ai_service MODEL_LOADING weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine sha256=eadf448cc09a22d074cdd0339de3017e238cda80e23db9f3f32c97050ae794d8 device=0 options={'conf': 0.4, 'iou': 0.45, 'imgsz': [480, 640], 'classes': [0], 'verbose': False}
+2026-11-20 14:46:23,947 INFO pid=34628 thread=MainThread camera_ai_service MODEL_READY weights=D:\hanam\Honda-Camera-AI-duc-local-backup\Honda-Camera-AI-duc-local-backup\ai_service\weights\ModelHN17092601.engine device=0 classes={0: 'hang'}
+2026-11-20 14:47:12,291 ERROR pid=34628 thread=MainThread camera_ai_service MODEL_FAILED error_type=ValueError reason=input size (5, 3, 480, 640) is outside the TensorRT optimization profile

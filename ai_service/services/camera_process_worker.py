@@ -1,16 +1,11 @@
 import time
-import multiprocessing
 from services.camera_thread_worker import CameraThread
 from shared.logger import get_logger
 
 logger = get_logger("camera_ai_service")
 
 def start_camera_threads(process_id, camera_group, shared_dict, max_retry_attempts, target_fps, camera_health=None):
-    """
-    stop_event: multiprocessing.Event() dùng để báo hiệu dừng an toàn từ Main Process
-    """
-    threads = []
-
+    """Run camera threads until the parent terminates this capture process."""
     # --- 1. Khởi tạo và chạy Thread ---
     for camera in camera_group:
         # Truyền thẳng shared_dict vào thread để ghi trực tiếp
@@ -21,7 +16,6 @@ def start_camera_threads(process_id, camera_group, shared_dict, max_retry_attemp
             target_fps=target_fps,
             camera_health=camera_health
         )
-        threads.append(thread)
         thread.start()
         logger.info(f"Process {process_id}: Đã khởi động thread cho cam {camera['camera_name']}")
 

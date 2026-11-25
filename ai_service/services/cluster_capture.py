@@ -2,13 +2,37 @@
 import queue
 import threading
 import time
+from contextlib import contextmanager
 from shared.logger import setup_logger
 from core.inference_config import FRAME_SIZE
+
+
+# FFmpeg's default OpenCV backend serializes open() inside each process. Keep
+# that queue in Python so STOP/expired leases can cancel before entering C++.
+_FFMPEG_OPEN_LOCK = threading.Lock()
 
 
 def owns(authority, camera_id, epoch):
     current = authority.get(camera_id)
     return bool(current and current["epoch"] == epoch and current["deadline"] > time.monotonic())
+
+
+@contextmanager
+def _open_slot(opening, stop, authority, camera_id, epoch):
+    acquired = []
+    try:
+        for gate in (opening, _FFMPEG_OPEN_LOCK):
+            while not stop.is_set() and owns(authority, camera_id, epoch):
+                if gate.acquire(timeout=0.1):
+                    acquired.append(gate)
+                    break
+            else:
+                yield False
+                return
+        yield not stop.is_set() and owns(authority, camera_id, epoch)
+    finally:
+        for gate in reversed(acquired):
+            gate.release()
 
 
 def capture_camera(assignment, authority, frames, stop, config, opening, camera_health=None):
@@ -27,8 +51,9 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
     try:
         while not stop.is_set() and owns(authority, cid, epoch):
             try:
-                with opening:
-                    if stop.is_set() or not owns(authority, cid, epoch):
+                update("WAITING_TO_OPEN")
+                with _open_slot(opening, stop, authority, cid, epoch) as allowed:
+                    if not allowed:
                         break
                     attempts += 1
                     update("CONNECTING")
@@ -93,7 +118,8 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
 
 
 def capture_process(commands, events, authority, frames, config, camera_health=None):
-    setup_logger("camera_ai_service", config.get("log_level"), log_dir=config.get("log_dir"))
+    logger = setup_logger("camera_ai_service", config.get("log_level"), log_dir=config.get("log_dir"))
+    logger.info("CAPTURE_OPEN_POLICY cancellable_wait=True native_opens_per_process=1 source=%s", __file__)
     running = {}
     opening = threading.BoundedSemaphore(config["cluster_start_concurrency"])
     while True:

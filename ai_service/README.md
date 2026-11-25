@@ -56,7 +56,7 @@ Xem [coordinator và triển khai](../camera_cluster/README.md), [contract](../d
 
 ## Cách chạy model AI
 
-Cả luồng legacy và cluster dùng cùng cách gọi như `tests/test_model_engine.py`:
+Cả luồng legacy và cluster dùng chung các tham số inference sau:
 
 ```python
 model = YOLO(weight_path, task="detect")
@@ -68,7 +68,7 @@ results = model.predict(
 
 Đường dẫn model lấy từ `WEIGHT_PATH`; các tham số predict dùng chung tại `core/inference_config.py`. Frame đầu vào hiện được resize về **640×480**. `iou=0.45` là ngưỡng NMS của model, độc lập với ngưỡng giao nhau giữa box và ROI khi chuyển kết quả thành `hang`/`trong`.
 
-Service dùng `WEIGHT_PATH=weights/ModelHN_170926.engine`, là engine YOLO26s của file test, với class duy nhất `{0: "hang"}`. File `.pt` có cùng phần tên nhưng chứa `hang, qr` là model YOLOv8s cũ; loader từ chối model này để tránh dùng nhầm. Đường dẫn tương đối của weights được tính từ thư mục `ai_service`, không phụ thuộc thư mục chạy lệnh.
+Service dùng `WEIGHT_PATH=weights/ModelHN_170926.engine`, là engine YOLO26s với class duy nhất `{0: "hang"}`. Model `.pt` cũ cùng phần tên chứa `hang, qr` đã được bỏ khỏi bộ source; loader vẫn từ chối model sai class để tránh dùng nhầm. Đường dẫn tương đối của weights được tính từ thư mục `ai_service`, không phụ thuộc thư mục chạy lệnh.
 
 Model TensorRT `.engine` cần PyTorch bản CUDA, GPU NVIDIA và TensorRT tương thích trong **cùng môi trường Python**. Service chọn GPU `0`, truyền device vào `predict()` và không gọi `model.to()` với engine. Thiếu CUDA/TensorRT sẽ báo `ModelRuntimeUnavailable`, không chuyển sang model khác. `.pt` đúng class vẫn có thể chạy CPU khi người vận hành chủ động cấu hình `WEIGHT_PATH`.
 
@@ -158,6 +158,8 @@ Log ở `logs/ai_<pid>.log`, có PID/thread để phân biệt controller, captu
 | `DETECTION` | Mỗi camera tối đa một dòng/10 giây: box, class, confidence, ROI, nhãn, ROI bị bỏ và ROI không có tâm box |
 | `AI_DATA_DELIVERED` / `AI_DATA_DELIVERY_FAILED` / `AI_DATA_REJECTED` | Kết quả gửi sang logic service, HTTP status hoặc camera bị từ chối |
 | `CLUSTER_CONTROL_FAILED` / `DETECTOR_RESTART` / `CAPTURE_PROCESS_RESTART` | Lỗi coordinator hoặc process cần phục hồi |
+
+Trong `CAMERA_SUMMARY`, `WAITING_TO_OPEN` nghĩa là camera đang chờ lượt mở RTSP. Mỗi process chỉ cho một lời gọi mở FFmpeg đi vào backend cùng lúc; các camera chờ ở Python kiểm tra STOP và lease mỗi 0,1 giây, nên có thể dừng mà không đợi các camera khác mở xong. Camera đã đi vào lời gọi native vẫn phải chờ lời gọi đó trả về hoặc timeout; watchdog tiếp tục restart process nếu nó thực sự không dừng được.
 
 ### Đối chiếu detect với hình thực tế
 

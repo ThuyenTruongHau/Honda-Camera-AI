@@ -37,10 +37,6 @@ async def close_mongo_connection():
         db.client.close()
         logger.info("Disconnected from MongoDB")
 
-def get_database() -> Optional[AsyncIOMotorDatabase]:
-    """Get database instance"""
-    return db.database
-
 def get_collection(collection_name: str):
     """Get collection instance"""
     if db.database is None:

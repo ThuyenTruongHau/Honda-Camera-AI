@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
-from typing import List, Any, Union
+from typing import Any
 from pydantic import field_validator
 from pydantic import AliasChoices, Field, model_validator
 
@@ -9,14 +9,9 @@ load_dotenv()
 class Settings(BaseSettings):
     # Database
     mongo_url: str = "mongodb+srv://CamAI_DB:Xinhzai1102%40%40@cluster0.1xazymq.mongodb.net/"
-    # mongo_url: str = "mongodb://localhost:27017"
     mongo_db: str = "CamAI_Honda"
     
-    # CORS
-    cors_origins: str = "http://localhost:3000"
-    
     # Environment
-    app_env: str = "development"
     app_debug: bool = True
     app_host: str = "0.0.0.0"
     app_port: int = 8000
@@ -30,8 +25,7 @@ class Settings(BaseSettings):
     debug_snapshot_interval: float = Field(default=30.0, gt=0)
     debug_snapshot_dir: str = "logs/snapshots"
 
-    #RCS
-    ics_host: str = "192.168.50.39"
+    # Legacy logic-service endpoint
     logic_path: str = "http://192.168.1.2"
 
     #Camera 

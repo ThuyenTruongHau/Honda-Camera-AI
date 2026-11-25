@@ -26,37 +26,18 @@ requests>=2.31.0
 httpx==0.27.0
 
 # ==========================================
-# SCHEDULING & AUTOMATION
-# ==========================================
-schedule>=1.2.0
-
-# ==========================================
 # SYSTEM & UTILITIES
 # ==========================================
 psutil>=5.9.0
-multiprocessing-logging>=0.3.0
 PyYAML>=6.0.0
 tqdm>=4.66.0
 
 # ==========================================
-# DATA ANALYSIS (Optional)
+# PLOTTING USED BY THE DETECTION BACKEND
 # ==========================================
-pandas>=2.0.0
 matplotlib>=3.7.0
-seaborn>=0.13.0
 
 pydantic-settings>=2.0.3
+python-dotenv>=0.21.0
+# MongoDB is used by the legacy runtime.
 motor>=3.3.0
-
-# ==========================================
-# MQTT
-# ==========================================
-aiomqtt==2.3.0
-paho-mqtt==2.1.0
-
-httpx==0.27.0
-
-# ==========================================
-# PACKAGE
-# ==========================================
-venv-pack==0.2.0

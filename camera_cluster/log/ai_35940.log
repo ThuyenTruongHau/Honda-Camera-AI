@@ -1,0 +1,20 @@
+2026-11-20 14:29:28,909 INFO pid=35940 thread=Thread-2 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-120-554-102 epoch=51539612269 attempt=1
+2026-11-20 14:29:28,910 INFO pid=35940 thread=Thread-5 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-192-554-102 epoch=51539613741 attempt=1
+2026-11-20 14:29:28,914 INFO pid=35940 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-139-554-102 epoch=51539612607 attempt=1
+2026-11-20 14:29:28,915 INFO pid=35940 thread=Thread-1 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-112-554-102 epoch=51539612254 attempt=1
+2026-11-20 14:29:28,916 INFO pid=35940 thread=Thread-6 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-145-554-102 epoch=51539612927 attempt=1
+2026-11-20 14:29:28,916 INFO pid=35940 thread=Thread-4 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-134-554-102 epoch=51539612474 attempt=1
+2026-11-20 14:29:32,981 INFO pid=35940 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-120-554-102 epoch=51539612269 source_size=640x480 output_size=640x480
+2026-11-20 14:29:37,043 INFO pid=35940 thread=Thread-5 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-192-554-102 epoch=51539613741 source_size=640x480 output_size=640x480
+2026-11-20 14:29:37,880 WARNING pid=35940 thread=Thread-5 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-192-554-102 epoch=51539613741 frames_received=2
+2026-11-20 14:29:39,893 INFO pid=35940 thread=Thread-5 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-192-554-102 epoch=51539613741 attempt=2
+2026-11-20 14:29:40,030 INFO pid=35940 thread=Thread-6 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-145-554-102 epoch=51539612927 source_size=1280x720 output_size=640x480
+2026-11-20 14:29:44,077 INFO pid=35940 thread=Thread-3 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-139-554-102 epoch=51539612607 source_size=640x480 output_size=640x480
+2026-11-20 14:29:46,420 WARNING pid=35940 thread=Thread-3 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-139-554-102 epoch=51539612607 frames_received=2
+2026-11-20 14:29:48,101 INFO pid=35940 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STREAMING camera_id=CAM-192-168-1-134-554-102 epoch=51539612474 source_size=640x480 output_size=640x480
+2026-11-20 14:29:48,434 INFO pid=35940 thread=Thread-3 (capture_camera) camera_ai_service RTSP_CONNECTING camera_id=CAM-192-168-1-139-554-102 epoch=51539612607 attempt=2
+2026-11-20 14:29:48,466 WARNING pid=35940 thread=Thread-4 (capture_camera) camera_ai_service RTSP_READ_FAILED camera_id=CAM-192-168-1-134-554-102 epoch=51539612474 frames_received=2
+2026-11-20 14:29:49,116 INFO pid=35940 thread=Thread-4 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-134-554-102 epoch=51539612474 frames_received=2
+2026-11-20 14:29:49,151 INFO pid=35940 thread=Thread-2 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-120-554-102 epoch=51539612269 frames_received=50
+2026-11-20 14:29:49,187 INFO pid=35940 thread=Thread-6 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-145-554-102 epoch=51539612927 frames_received=37
+2026-11-20 14:29:52,138 INFO pid=35940 thread=Thread-1 (capture_camera) camera_ai_service RTSP_STOPPED camera_id=CAM-192-168-1-112-554-102 epoch=51539612254 frames_received=0

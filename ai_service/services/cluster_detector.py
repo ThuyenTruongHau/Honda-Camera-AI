@@ -78,14 +78,12 @@ def detector_process(authority, frames, results, health, stop, config):
                 labels = labels_for_rois(boxes, prediction.names, item["roi"])
                 if publish_result(item, labels, authority, results):
                     evidence.record(item["camera_id"], item["frame"], boxes, prediction.names,
-                                    item["roi"], labels, item["captured_at"],
-                                    assignment_epoch=item["assignment_epoch"], group_id=item.get("group_id"),
+                                    item["roi"], labels,
                                     camera_name=item.get("camera_name") or item["camera_id"],
-                                    normalize_roi_names=True,
-                                    mapping_policy=f"intersection_over_roi_gt_{ROI_OVERLAP_THRESHOLD}_conf_gt_{DETECTION_CONFIDENCE_THRESHOLD}_default_trong")
+                                    normalize_roi_names=True)
                 processed[key] = item["captured_at"]
                 last_selected[key] = selection_round
-            health.update(busy_since=0.0, last_progress=time.monotonic())
+            health["busy_since"] = 0.0
             for key in list(processed):
                 if not owns(authority, *key):
                     processed.pop(key, None)

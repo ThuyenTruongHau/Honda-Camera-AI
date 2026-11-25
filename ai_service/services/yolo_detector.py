@@ -1,5 +1,4 @@
 import cv2
-import numpy as np
 import time
 from multiprocessing import Process, Event
 import torch
@@ -110,8 +109,7 @@ class YoloDetector(Process):
                 self.evidence.record(cam_name, frame_list[i],
                                      result.boxes.data.tolist() if result.boxes is not None else [],
                                      result.names, rois,
-                                     {str(k): v for k, v in current_frame_results.items()}, info['captured_at'],
-                                     group_id=group_id, mapping_policy="legacy_last_box_conf_gt_0.4_default_trong")
+                                     {str(k): v for k, v in current_frame_results.items()})
 
                 if self.show_video:
                     # Lấy frame tương ứng từ frame_list để vẽ
@@ -163,7 +161,6 @@ class YoloDetector(Process):
                     if current_time - camera_data.get('ts', 0) > 3.0:
                         continue
                     try:
-                        # Decode frame từ JPEG
                         frame = camera_data['frame']
                         if frame is not None:
                             try:

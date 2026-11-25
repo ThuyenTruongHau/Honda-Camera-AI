@@ -1,18 +1,16 @@
 import cv2
-import torch
 import queue
 import threading
 import multiprocessing
+from pathlib import Path
 import numpy as np
 import re  # Added for IP parsing
 from ultralytics import YOLO
 import logging
 
-# Ensure this matches your actual filename
-from test_model_gpu_decoder import GPUVideoDecoder
-
 # --- CONFIG ---
-MODEL_ENGINE_PATH = r"C:\Khang\ai-nvdec-snapshot-2task-processor-a\ai-nvdec-snapshot-2task-processor\models\ModelHN_170926.engine"
+SERVICE_ROOT = Path(__file__).resolve().parents[1]
+MODEL_ENGINE_PATH = SERVICE_ROOT / "weights" / "ModelHNAE_12022601.engine"
 THUMB_W, THUMB_H = 640, 480 
 
 INFERENCE_CONFIG = {
@@ -35,19 +33,31 @@ class CamThread(threading.Thread):
         self.cam_id = match.group(1) if match else "???"
 
     def run(self):
-        cap = GPUVideoDecoder(self.url, width=THUMB_W, height=THUMB_H)
-        
-        while self.running:
-            ret, frame = cap.read()
-            if not ret or frame is None:
-                continue
-            
-            if self.frame_queue.full():
-                try: self.frame_queue.get_nowait()
-                except queue.Empty: pass
-            self.frame_queue.put(frame)
-        
-        cap.release()
+        # OpenCV decodes RTSP; model inference still runs on the selected GPU.
+        cap = cv2.VideoCapture(
+            self.url,
+            cv2.CAP_FFMPEG,
+            [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000,
+             cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000],
+        )
+        try:
+            if not cap.isOpened():
+                logging.error("CAM %s: cannot open RTSP stream", self.cam_id)
+                return
+            while self.running:
+                ret, frame = cap.read()
+                if not ret or frame is None:
+                    logging.warning("CAM %s: RTSP read failed", self.cam_id)
+                    break
+                frame = cv2.resize(frame, (THUMB_W, THUMB_H))
+                if self.frame_queue.full():
+                    try:
+                        self.frame_queue.get_nowait()
+                    except queue.Empty:
+                        pass
+                self.frame_queue.put_nowait(frame)
+        finally:
+            cap.release()
 
 def gpu_worker_process(gpu_id, camera_urls):
     model = YOLO(MODEL_ENGINE_PATH, task="detect")
@@ -127,7 +137,7 @@ if __name__ == "__main__":
         # "rtsp://admin:Thado12@@192.168.1.165:554/Streaming/Channels/102",
 
         # "rtsp://admin:Thado12@@192.168.1.180:554/Streaming/Channels/102",
-         "rtsp://admin:Thado12@@192.168.1.157:554/Streaming/Channels/102",
+         "rtsp://admin:Thado12@@192.168.30.94:554/Streaming/Channels/102",
         # "rtsp://admin:Thado12@@192.168.1.184:554/Streaming/Channels/102",
         # "rtsp://admin:Thado12@@192.168.1.193:554/Streaming/Channels/102",
         # "rtsp://admin:Thado12@@192.168.1.192:554/Streaming/Channels/102",

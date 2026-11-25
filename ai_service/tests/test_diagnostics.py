@@ -1,4 +1,3 @@
-import asyncio
 import json
 import logging
 import multiprocessing as mp
@@ -76,7 +75,7 @@ class EvidenceTests(unittest.TestCase):
             evidence = DetectionEvidence({"debug_save_snapshots": True, "debug_snapshot_dir": directory})
             frame = np.zeros((480, 640, 3), dtype=np.uint8)
             evidence.record("../cam1", frame, [[20, 30, 60, 90, .9, 0]], {0: "hang"},
-                            [ROI], {"123": "hang"}, 99, normalize_roi_names=True)
+                            [ROI], {"123": "hang"}, normalize_roi_names=True)
             files = list(Path(directory).rglob("*.jpg"))
             self.assertEqual(len(files), 1)
             self.assertEqual(files[0].parent.name, "cam1")
@@ -85,13 +84,13 @@ class EvidenceTests(unittest.TestCase):
             np.testing.assert_array_equal(frame, np.zeros_like(frame))
             self.assertGreater(int(image[20, 10, 2]), 150)  # red ROI for hang
             with patch("cv2.imencode") as encode:
-                evidence.record("../cam1", frame, [], {}, [ROI], {}, 100)
+                evidence.record("../cam1", frame, [], {}, [ROI], {})
                 encode.assert_not_called()
 
     def test_failed_snapshot_does_not_break_detection(self):
         evidence = DetectionEvidence({"debug_save_snapshots": True})
         with patch("shared.diagnostics.Path.mkdir", side_effect=PermissionError):
-            evidence.record("cam1", np.zeros((720, 1280, 3), dtype=np.uint8), [], {}, [ROI], {"123": "trong"}, 99)
+            evidence.record("cam1", np.zeros((720, 1280, 3), dtype=np.uint8), [], {}, [ROI], {"123": "trong"})
         self.assertIn("cam1", evidence.last_image)
 
     def test_only_confident_hang_covering_roi_marks_occupied(self):
@@ -135,18 +134,95 @@ class CaptureTests(unittest.TestCase):
     def test_open_failure_is_distinguished_from_streaming(self):
         cap = Mock()
         cap.isOpened.return_value = False
-        self.assertEqual(self.exercise(cap), ["CONNECTING", "OPEN_FAILED", "STOPPED"])
+        self.assertEqual(self.exercise(cap), ["WAITING_TO_OPEN", "CONNECTING", "OPEN_FAILED", "STOPPED"])
 
     def test_first_frame_then_read_failure(self):
         cap = Mock()
         cap.isOpened.return_value = True
         cap.read.side_effect = [(True, np.zeros((50, 50, 3), dtype=np.uint8)), (False, None)]
-        self.assertEqual(self.exercise(cap), ["CONNECTING", "STREAMING", "READ_FAILED", "STOPPED"])
+        self.assertEqual(self.exercise(cap), ["WAITING_TO_OPEN", "CONNECTING", "STREAMING", "READ_FAILED", "STOPPED"])
 
     def test_capture_exception_is_visible(self):
         cap = Mock()
         cap.isOpened.side_effect = RuntimeError("rtsp://user:secret@camera")
-        self.assertEqual(self.exercise(cap), ["CONNECTING", "ERROR", "STOPPED"])
+        self.assertEqual(self.exercise(cap), ["WAITING_TO_OPEN", "CONNECTING", "ERROR", "STOPPED"])
+
+    def test_waiting_camera_stops_without_waiting_for_open_capacity(self):
+        for cancel in ("stop", "lease_expired"):
+            with self.subTest(cancel=cancel):
+                waiting = threading.Event()
+                class Health(dict):
+                    def __setitem__(self, key, value):
+                        super().__setitem__(key, value)
+                        if value["status"] == "WAITING_TO_OPEN":
+                            waiting.set()
+                opening = threading.Semaphore(0)
+                stop = threading.Event()
+                authority = {"cam1": {"epoch": 2, "deadline": time.monotonic() + 20}}
+                health = Health()
+                assignment = {"camera_id": "cam1", "assignment_epoch": 2,
+                              "camera_path": "rtsp://offline", "roi": []}
+                thread = threading.Thread(target=capture_camera,
+                                          args=(assignment, authority, {}, stop, {}, opening, health), daemon=True)
+                with patch("cv2.VideoCapture") as capture:
+                    thread.start()
+                    try:
+                        self.assertTrue(waiting.wait(2))
+                        if cancel == "stop":
+                            stop.set()
+                        else:
+                            authority["cam1"] = {"epoch": 2, "deadline": time.monotonic() - 1}
+                        thread.join(1)
+                        self.assertFalse(thread.is_alive(), "Queued camera ignored cancellation")
+                        self.assertEqual(health[("cam1", 2)]["status"], "STOPPED")
+                        capture.assert_not_called()
+                    finally:
+                        stop.set()
+                        opening.release()
+                        thread.join(2)
+
+    def test_queued_camera_can_stop_while_another_camera_is_opening(self):
+        first_entered, release_first, second_waiting = [threading.Event() for _ in range(3)]
+        class Health(dict):
+            def __setitem__(self, key, value):
+                super().__setitem__(key, value)
+                if key[0] == "cam2" and value["status"] == "WAITING_TO_OPEN":
+                    second_waiting.set()
+        health = Health()
+        stops = [threading.Event(), threading.Event()]
+        authority = {cid: {"epoch": 2, "deadline": time.monotonic() + 20} for cid in ("cam1", "cam2")}
+        opening = threading.Semaphore(8)
+        config = {"cluster_capture_open_timeout_ms": 100, "cluster_capture_read_timeout_ms": 100,
+                  "cluster_source_retry_delay": .01}
+        cap = Mock()
+        cap.isOpened.return_value = False
+        def open_capture(*args):
+            first_entered.set()
+            release_first.wait(3)
+            return cap
+        threads = [threading.Thread(target=capture_camera, args=(
+            {"camera_id": cid, "assignment_epoch": 2, "camera_path": "rtsp://offline", "roi": []},
+            authority, {}, stops[i], config, opening, health), daemon=True)
+            for i, cid in enumerate(("cam1", "cam2"))]
+        with patch("cv2.VideoCapture", side_effect=open_capture) as capture:
+            threads[0].start()
+            try:
+                self.assertTrue(first_entered.wait(2))
+                threads[1].start()
+                self.assertTrue(second_waiting.wait(2))
+                stops[1].set()
+                threads[1].join(1)
+                self.assertFalse(threads[1].is_alive(), "STOP waited for a different camera's open()")
+                self.assertTrue(threads[0].is_alive())
+                self.assertEqual(capture.call_count, 1)
+                self.assertEqual(health[("cam2", 2)]["status"], "STOPPED")
+            finally:
+                for stop in stops:
+                    stop.set()
+                release_first.set()
+                for thread in threads:
+                    if thread.ident is not None:
+                        thread.join(2)
 
 
 class LoggingTests(unittest.TestCase):
@@ -241,7 +317,9 @@ class SpawnTests(unittest.TestCase):
                 process.join(5)
                 self.assertFalse(process.is_alive())
                 self.assertEqual(process.exitcode, 0)
-                self.assertIn("RTSP_STREAMING", (root / "logs" / f"ai_{process.pid}.log").read_text(encoding="utf-8"))
+                log_text = (root / "logs" / f"ai_{process.pid}.log").read_text(encoding="utf-8")
+                self.assertIn("RTSP_STREAMING", log_text)
+                self.assertIn("CAPTURE_OPEN_POLICY cancellable_wait=True native_opens_per_process=1", log_text)
             finally:
                 if process.is_alive():
                     process.terminate()
