@@ -11,6 +11,7 @@ logger = get_logger("logic_service")
 class TaskService:
     def __init__(self) -> None:
         self.tracking_task = {}
+        self.xt_robot_orders = {}
         self._log_spam = {}
         self._reverse_index = {}
 
@@ -59,6 +60,14 @@ class TaskService:
                         logger.info(f"[X-] Đơn {order_id} mở khóa nguồn sau 30s: {positions}")
                         await asyncio.sleep(30)
                         await pos_manager.un_block_point(positions, group)
+
+            # Z-: XT in-zone giữ cả ô nguồn và AMR đến khi lệnh kết thúc.
+            if first_str == "Z" and task_data["status"] in (3, 7, 8):
+                await pos_manager.un_block_point(tracked["position"], group)
+                device_code = tracked["device_code"]
+                if self.xt_robot_orders.get(device_code) == order_id:
+                    self.xt_robot_orders.pop(device_code)
+                self.tracking_task.pop(order_id, None)
 
             # O-: Lệnh cấp phụ tùng từ một nguồn đến một đích được chọn trong nhiều đích.
             if first_str == "O":

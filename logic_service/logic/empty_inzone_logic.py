@@ -1,11 +1,13 @@
 import asyncio
 import json
 import time
+import uuid
 from contextlib import asynccontextmanager, suppress
 from math import isfinite
 from pathlib import Path
 
 from services.POS_manager import pos_manager
+from services.RCS_service import add_task
 from services.Robot_manager import robot_service
 from services.Task_manager import task_service
 from shared.logger import get_logger
@@ -41,12 +43,15 @@ def select_xt(groups, waiting):
     for group_id, scenario_id, scenario in groups:
         group_key = (group_id, scenario_id)
         available[group_key] = {
-            source for source, (_, expired) in waiting[group_key].items() if not expired
+            source for source, (_, send_failed) in waiting[group_key].items() if not send_failed
         }
         if not available[group_key]:
             continue
 
         for device_code, robot in robot_service.robots_by_group.get(group_id, {}).items():
+            if device_code in task_service.xt_robot_orders or not robot.get("deviceName"):
+                continue
+
             state = robot.get("state")
             if state not in ("InTask", "Idle"):
                 continue
@@ -55,7 +60,7 @@ def select_xt(groups, waiting):
 
             fallback_order = scenario["fallback_xt_order"]
             if state == "Idle":
-                idle.append((group_key, device_code, None, fallback_order))
+                idle.append((group_key, device_code, robot, None, fallback_order))
                 continue
 
             order_id = robot.get("orderId")
@@ -69,32 +74,72 @@ def select_xt(groups, waiting):
             matching_sources = scenario["xt_by_pt_destination"].get(target)
             if not matching_sources:
                 continue
-            matching_pt.append((group_key, device_code, target, matching_sources))
-            fallback_pt.append((group_key, device_code, target, fallback_order))
+            matching_pt.append((group_key, device_code, robot, target, matching_sources))
+            fallback_pt.append((group_key, device_code, robot, target, fallback_order))
 
     # Xét hết các xe đang cấp PT trước khi giao XT cho xe rảnh.
     selected_robots = set()
     for phase, candidates in (("PT", matching_pt), ("PT fallback", fallback_pt), ("Idle", idle)):
-        for group_key, device_code, target, sources in candidates:
+        for group_key, device_code, robot, target, sources in candidates:
             if device_code in selected_robots:
                 continue
             for source in sources:
                 if source in available[group_key]:
                     available[group_key].remove(source)
                     selected_robots.add(device_code)
-                    yield (*group_key, device_code, target, source, phase)
+                    yield (*group_key, robot, target, source, phase)
                     break
+
+
+async def send_xt(group_id, scenario, route, robot=None):
+    source, destination = route["from"], route["to"]
+    prefix = "X" if robot is None else "Z"
+    order_id = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
+    detail = {"taskPath": f"{source},{destination}"}
+    tracked = {"position": source, "position_group": group_id}
+
+    if robot is None:
+        model_code = scenario["process_code_XT"]
+        priority = 6
+    else:
+        model_code = scenario["process_code_inzone"]
+        priority = 4
+        device_code = robot["deviceCode"]
+        detail["assignRobotIds"] = robot["deviceName"]
+        tracked["device_code"] = device_code
+        task_service.xt_robot_orders[device_code] = order_id
+
+    payload = {
+        "modelProcessCode": model_code,
+        "fromSystem": "Thadosoft",
+        "orderId": order_id,
+        "priority": priority,
+        "taskOrderDetail": [detail],
+    }
+
+    if not await add_task(payload):
+        if robot is not None:
+            task_service.xt_robot_orders.pop(device_code, None)
+        return False
+
+    await pos_manager.block_point(source, group_id)
+    await task_service.track_for_task(order_id, tracked)
+    return True
 
 
 async def scan_xt(groups):
     waiting = {}
     sources_by_group = {}
+    scenarios = {}
+    routes = {}
     for group_id, scenario_id, scenario in groups:
-        waiting[group_id, scenario_id] = {}
+        group_key = (group_id, scenario_id)
+        waiting[group_key] = {}
+        scenarios[group_key] = scenario
+        routes[group_key] = {route["from"]: route for route in scenario["xt_routes"]}
         sources = sources_by_group.setdefault(group_id, [])
-        sources.extend(route["from"] for route in scenario["xt_routes"])
+        sources.extend(routes[group_key])
 
-    previous_selection = set()
     while True:
         states_by_group = {}
         for group_id, sources in sources_by_group.items():
@@ -124,18 +169,30 @@ async def scan_xt(groups):
                     logger.info("XT xep vao hang doi group=%s scenario=%s route=%s,%s timeout=%ss",
                                 group_id, scenario_id, source, destination, timeout)
 
-                first_seen, expired = pending[source]
-                if not expired and now - first_seen >= timeout:
-                    pending[source] = (first_seen, True)
+                first_seen, send_failed = pending[source]
+                if not send_failed and now - first_seen >= timeout and pos_manager.dispatch_enabled:
                     logger.info("XT den thoi gian timeout group=%s scenario=%s route=%s,%s timeout=%ss",
                                 group_id, scenario_id, source, destination, timeout)
-        selection = set()
-        for match in select_xt(groups, waiting):
-            selection.add(match)
-            if match not in previous_selection:
-                logger.info("XT chon thu group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s",
-                            *match)
-        previous_selection = selection
+                    if await send_xt(group_id, scenario, route):
+                        pending.pop(source)
+                    else:
+                        pending[source] = (first_seen, True)
+
+        if pos_manager.dispatch_enabled:
+            for group_id, scenario_id, robot, target, source, phase in select_xt(groups, waiting):
+                if not pos_manager.dispatch_enabled:
+                    break
+
+                group_key = (group_id, scenario_id)
+                pending = waiting[group_key]
+                first_seen, _ = pending[source]
+                route = routes[group_key][source]
+                logger.info("XT chon group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s",
+                            group_id, scenario_id, robot["deviceCode"], target, source, phase)
+                if await send_xt(group_id, scenarios[group_key], route, robot):
+                    pending.pop(source)
+                else:
+                    pending[source] = (first_seen, True)
 
         await asyncio.sleep(SCAN_INTERVAL_SECONDS)
 
