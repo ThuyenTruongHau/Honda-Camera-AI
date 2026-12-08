@@ -60,6 +60,8 @@ async def process_auto(data: dict, group_id) -> None:
     res_json = None
     last_error = None
     for attempt in range(1, MAX_RETRIES + 1):
+        started_at = time.monotonic()
+        logger.info("PT auto(2 đầu có camera) SEND_START order=%s attempt=%s", order_id, attempt)
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 res = await client.post(
@@ -69,8 +71,12 @@ async def process_auto(data: dict, group_id) -> None:
                 )
                 res.raise_for_status()
                 res_json = res.json()
+            logger.info("PT auto SEND_END order=%s attempt=%s elapsed_ms=%.0f response=%s",
+                        order_id, attempt, (time.monotonic() - started_at) * 1000, res_json)
             break
         except Exception as e:
+            logger.warning("PT auto SEND_END order=%s attempt=%s elapsed_ms=%.0f error=%s",
+                           order_id, attempt, (time.monotonic() - started_at) * 1000, e)
             last_error = e
             logger.warning(f"⚠️ [auto_logic] Lần {attempt}/3 gửi RCS thất bại cho {source}: {e}")
             if attempt < MAX_RETRIES:

@@ -13,6 +13,7 @@ from api import receive_data, sse_connection, advanced_debug
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 logger = setup_logger("logic_service", "INFO", "logic")
+setup_logger("xt_inzone", "INFO", "xt_inzone")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

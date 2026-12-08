@@ -36,7 +36,10 @@ async def active_proc(request: Request):
 @router.post("/task-status")
 async def receive_task_status(request: Request):
     payload = await request.json()
-    logger.info(f"📥 [NHẬN TASK STATUS] orderId={payload.get('orderId')} | status={payload.get('status')} | subTaskSeq={payload.get('subTaskSeq')} | subTaskStatus={payload.get('subTaskStatus')}")
+    order_id = payload.get("orderId")
+    logger.info("RCS CALLBACK orderId=%s status=%s subtask=%s subtask_status=%s",
+                order_id, payload.get("status"), payload.get("subTaskSeq"),
+                payload.get("subTaskStatus"))
     asyncio.create_task(task_service.unlock_task(payload))
 
     return {"status": "success", "data": None}
@@ -64,4 +67,6 @@ async def receive_robot_snapshot(group_id: str, payload: dict | list[dict]):
     ]
     if valid_reports or not reports:
         robot_service.update_snapshot(group_id, valid_reports)
+    get_logger("xt_inzone").info("RCS SNAPSHOT group=%s robots=%s ignored=%s",
+                                 group_id, len(valid_reports), len(reports) - len(valid_reports))
     return {"status": "success", "count": len(valid_reports)}

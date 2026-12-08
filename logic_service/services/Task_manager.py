@@ -60,14 +60,34 @@ class TaskService:
                         logger.info(f"[X-] Đơn {order_id} mở khóa nguồn sau 30s: {positions}")
                         await asyncio.sleep(30)
                         await pos_manager.un_block_point(positions, group)
+                        get_logger("xt_inzone").info("XT UNLOCK order=%s status=%s group=%s source=%s",
+                                                     order_id, task_data["status"], group, positions)
 
-            # Z-: XT in-zone giữ cả ô nguồn và AMR đến khi lệnh kết thúc.
-            if first_str == "Z" and task_data["status"] in (3, 7, 8):
-                await pos_manager.un_block_point(tracked["position"], group)
-                device_code = tracked["device_code"]
-                if self.xt_robot_orders.get(device_code) == order_id:
-                    self.xt_robot_orders.pop(device_code)
-                self.tracking_task.pop(order_id, None)
+            # Z-: Mở ô nguồn như X-, giữ AMR đến khi lệnh kết thúc.
+            if first_str == "Z":
+                moving_with_load = (
+                    str(payload.get("subTaskSeq")) == "2"
+                    and str(payload.get("subTaskStatus")) == "2"
+                )
+                terminal = task_data["status"] in (3, 7, 8)
+                if not moving_with_load and not terminal:
+                    return
+
+                source = tracked.pop("position", None)
+                xt_logger = get_logger("xt_inzone")
+                if terminal:
+                    device_code = tracked["device_code"]
+                    if self.xt_robot_orders.get(device_code) == order_id:
+                        self.xt_robot_orders.pop(device_code)
+                        xt_logger.info("XT RELEASE_AMR order=%s amr=%s", order_id, device_code)
+                    self.tracking_task.pop(order_id, None)
+
+                if source:
+                    xt_logger.info("XT UNLOCK_SCHEDULED order=%s source=%s delay_seconds=30", order_id, source)
+                    await asyncio.sleep(30)
+                    await pos_manager.un_block_point(source, group)
+                    xt_logger.info("XT UNLOCK order=%s status=%s group=%s source=%s",
+                                   order_id, task_data["status"], group, source)
 
             # O-: Lệnh cấp phụ tùng từ một nguồn đến một đích được chọn trong nhiều đích.
             if first_str == "O":
