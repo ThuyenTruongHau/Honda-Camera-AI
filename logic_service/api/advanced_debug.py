@@ -232,7 +232,7 @@ async def get_positions():
         confirmed_info = pos_manager._position_state.get(key, {})
         confirmed_label = confirmed_info.get("label", "chua_xac_nhan")
         is_blocked = (confirmed_label == "block")
-        is_failed = (key in pos_manager._failed_points)
+        is_failed = pos_manager.is_failed(pos_id_str, "HaNam")
         is_dispatching = (key in pos_manager._dispatching)
 
         if confirmed_label == "hang":

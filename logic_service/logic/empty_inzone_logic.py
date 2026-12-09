@@ -43,7 +43,7 @@ def select_xt(groups, waiting):
     for group_id, scenario_id, scenario in groups:
         group_key = (group_id, scenario_id)
         available[group_key] = {
-            source for source, (_, send_failed) in waiting[group_key].items() if not send_failed
+            source for source in waiting[group_key] if not pos_manager.is_failed(source, group_id)
         }
         if not available[group_key]:
             continue
@@ -52,7 +52,7 @@ def select_xt(groups, waiting):
         now = time.monotonic()
         logger.info("XT SCAN scenario=%s queue_seconds=%s amr_area=%s", group_key, {
             source: round(now - first_seen, 1)
-            for source, (first_seen, failed) in waiting[group_key].items() if not failed
+            for source, first_seen in waiting[group_key].items() if source in available[group_key]
         }, list(robots))
         for device_code, robot in robots.items():
             coordinates = robot.get("devicePostionRec")
@@ -151,6 +151,7 @@ async def send_xt(group_id, scenario, route, robot=None):
     if not await add_task(payload, log=logger):
         if robot is not None:
             task_service.xt_robot_orders.pop(device_code, None)
+        await pos_manager.mark_failed(source, group_id)
         logger.info("XT RESULT order=%s source=%s send_failed=true released_amr=%s",
                     order_id, source, tracked.get("device_code"))
         return False
@@ -205,20 +206,19 @@ async def scan_xt(groups):
                     continue
 
                 if source not in pending:
-                    pending[source] = (now, False)
+                    pending[source] = now
                     logger.info("XT xep vao hang doi group=%s scenario=%s route=%s,%s timeout=%ss",
                                 group_id, scenario_id, source, destination, timeout)
 
-                first_seen, send_failed = pending[source]
-                if not send_failed and now - first_seen >= timeout and pos_manager.dispatch_enabled:
+                first_seen = pending[source]
+                if (now - first_seen >= timeout and pos_manager.dispatch_enabled
+                        and not pos_manager.is_failed(source, group_id)):
                     sent_count += 1
                     logger.info("XT timeout scan=%s seq=%s group=%s scenario=%s route=%s,%s waited=%.1fs timeout=%ss",
                                 scan_number, sent_count, group_id, scenario_id, source, destination,
                                 now - first_seen, timeout)
                     if await send_xt(group_id, scenario, route):
                         pending.pop(source)
-                    else:
-                        pending[source] = (first_seen, True)
 
         if pos_manager.dispatch_enabled:
             for group_id, scenario_id, robot, target, source, phase in select_xt(groups, waiting):
@@ -227,7 +227,7 @@ async def scan_xt(groups):
 
                 group_key = (group_id, scenario_id)
                 pending = waiting[group_key]
-                first_seen, _ = pending[source]
+                first_seen = pending[source]
                 route = routes[group_key][source]
                 sent_count += 1
                 logger.info("XT chon scan=%s seq=%s group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s waited=%.1fs",
@@ -235,8 +235,6 @@ async def scan_xt(groups):
                             phase, time.monotonic() - first_seen)
                 if await send_xt(group_id, scenarios[group_key], route, robot):
                     pending.pop(source)
-                else:
-                    pending[source] = (first_seen, True)
 
         logger.info("XT SCAN_END scan=%s elapsed_ms=%.0f send_count=%s sleep_seconds=%s",
                     scan_number, (time.monotonic() - started_at) * 1000, sent_count, SCAN_INTERVAL_SECONDS)

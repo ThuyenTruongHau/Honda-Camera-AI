@@ -23,7 +23,7 @@ class Position_Manager:
         self._registry = {}
         self._last_check_time = {}
         self.time_recognition = time_recognition
-        self._failed_points = set()
+        self._failed_points = {}
         self._dispatching = set()
         self.dispatch_enabled = True
 
@@ -63,8 +63,15 @@ class Position_Manager:
 
     async def mark_failed(self, pos_id, group_id):
         key = (group_id, str(pos_id))
-        self._failed_points.add(key)
-        logger.error(f"[POS_manager] Điểm {pos_id} bị đánh dấu thất bại (failed), tạm dừng dispatch")
+        self._failed_points[key] = time.monotonic() + 20
+        logger.error("[POS_manager] Điểm %s group=%s gửi lỗi, xét lại sau 20 giây", pos_id, group_id)
+
+    def is_failed(self, pos_id, group_id):
+        key = (group_id, str(pos_id))
+        retry_at = self._failed_points.get(key)
+        if retry_at is not None and time.monotonic() >= retry_at:
+            self._failed_points.pop(key)
+        return key in self._failed_points
 
     async def update_state(self, data) -> None:
         now = time.time()
@@ -85,7 +92,7 @@ class Position_Manager:
 
                 # Kiểm tra có trong config thì thực hiện gửi đến đúng logic
                 if pos_cfg and new_label == "hang":
-                    if key not in self._failed_points and key not in self._dispatching:
+                    if not self.is_failed(pos_id, group_id) and key not in self._dispatching:
                         self._dispatching.add(key)
                         asyncio.create_task(self.request_service_auto(pos_cfg, key))
                 continue
@@ -205,7 +212,7 @@ class Position_Manager:
         now = time.time()
         for p in points:
             key = (group_id, str(p))
-            self._failed_points.discard(key)
+            self._failed_points.pop(key, None)
             self._pending_state.pop(key, None)
             if key in self._position_state:
                 self._position_state[key]["label"] = "block"
@@ -220,7 +227,7 @@ class Position_Manager:
         now = time.time()
         for p in points:
             key = (group_id, str(p))
-            self._failed_points.discard(key)
+            self._failed_points.pop(key, None)
             self._pending_state.pop(key, None)
             if key in self._position_state:
                 self._position_state[key]["label"] = "None"
