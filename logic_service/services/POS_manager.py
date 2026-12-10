@@ -25,7 +25,7 @@ class Position_Manager:
         self.time_recognition = time_recognition
         self._failed_points = {}
         self._dispatching = set()
-        self.dispatch_enabled = True
+        self._paused_dispatch_groups = set()
 
     async def start(self) -> None:
         self.load_configs()
@@ -61,6 +61,22 @@ class Position_Manager:
                 await self._consumer_task
             self._consumer_task = None
 
+    def is_dispatch_enabled(self, group_id):
+        return group_id not in self._paused_dispatch_groups
+
+    async def set_dispatch_enabled(self, group_id, enabled):
+        if self.is_dispatch_enabled(group_id) == enabled:
+            return
+
+        points = [point for area, point in self._position_state.keys() | self._pending_state.keys()
+                  if area == group_id]
+        if enabled:
+            self._paused_dispatch_groups.discard(group_id)
+            await self.un_block_point(points, group_id)
+        else:
+            self._paused_dispatch_groups.add(group_id)
+            await self.block_point(points, group_id)
+
     async def mark_failed(self, pos_id, group_id):
         key = (group_id, str(pos_id))
         self._failed_points[key] = time.monotonic() + 20
@@ -79,6 +95,9 @@ class Position_Manager:
         for pos_id, info in data.items():
             new_label = info.get("label")
             group_id = info.get("group_id")
+            if not self.is_dispatch_enabled(group_id):
+                continue
+
             key = (group_id, pos_id)
             pos_cfg = self.data_configs.get(f"{group_id}_config.json", {}).get(pos_id)
             current_confirmed = self._position_state.get(key, {})
@@ -120,7 +139,7 @@ class Position_Manager:
 
     async def request_service_auto(self, data, key):
         try:
-            if self.dispatch_enabled:
+            if self.is_dispatch_enabled(key[0]):
                 await self.execute_logic(data, 0, key[0])
         except Exception as e:
             logger.warning(f"Error: {e}")
@@ -195,6 +214,9 @@ class Position_Manager:
         return None
 
     async def get_state(self, points, group_id):
+        if not self.is_dispatch_enabled(group_id):
+            return ["block" for _ in points]
+
         states = []
         for point in points:
             pos_data = self._position_state.get((group_id, str(point)), {})
@@ -223,6 +245,9 @@ class Position_Manager:
         logger.info(f"🔒 [BLOCK] Đã khóa ô: {points} | Các ô đang block: {blocked_list}")
 
     async def un_block_point(self, point, group_id):
+        if not self.is_dispatch_enabled(group_id):
+            return
+
         points = point if isinstance(point, list) else [point]
         now = time.time()
         for p in points:

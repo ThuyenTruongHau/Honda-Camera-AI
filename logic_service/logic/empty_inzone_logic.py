@@ -181,7 +181,7 @@ async def scan_xt(groups):
         scan_number += 1
         started_at = time.monotonic()
         sent_count = 0
-        logger.info("XT SCAN_BEGIN scan=%s dispatch=%s", scan_number, pos_manager.dispatch_enabled)
+        logger.info("XT SCAN_BEGIN scan=%s", scan_number)
         states_by_group = {}
         for group_id, sources in sources_by_group.items():
             if not robot_service.robots_by_group.get(group_id):
@@ -211,8 +211,7 @@ async def scan_xt(groups):
                                 group_id, scenario_id, source, destination, timeout)
 
                 first_seen = pending[source]
-                if (now - first_seen >= timeout and pos_manager.dispatch_enabled
-                        and not pos_manager.is_failed(source, group_id)):
+                if now - first_seen >= timeout and not pos_manager.is_failed(source, group_id):
                     sent_count += 1
                     logger.info("XT timeout scan=%s seq=%s group=%s scenario=%s route=%s,%s waited=%.1fs timeout=%ss",
                                 scan_number, sent_count, group_id, scenario_id, source, destination,
@@ -220,21 +219,17 @@ async def scan_xt(groups):
                     if await send_xt(group_id, scenario, route):
                         pending.pop(source)
 
-        if pos_manager.dispatch_enabled:
-            for group_id, scenario_id, robot, target, source, phase in select_xt(groups, waiting):
-                if not pos_manager.dispatch_enabled:
-                    break
-
-                group_key = (group_id, scenario_id)
-                pending = waiting[group_key]
-                first_seen = pending[source]
-                route = routes[group_key][source]
-                sent_count += 1
-                logger.info("XT chon scan=%s seq=%s group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s waited=%.1fs",
-                            scan_number, sent_count, group_id, scenario_id, robot["deviceCode"], target, source,
-                            phase, time.monotonic() - first_seen)
-                if await send_xt(group_id, scenarios[group_key], route, robot):
-                    pending.pop(source)
+        for group_id, scenario_id, robot, target, source, phase in select_xt(groups, waiting):
+            group_key = (group_id, scenario_id)
+            pending = waiting[group_key]
+            first_seen = pending[source]
+            route = routes[group_key][source]
+            sent_count += 1
+            logger.info("XT chon scan=%s seq=%s group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s waited=%.1fs",
+                        scan_number, sent_count, group_id, scenario_id, robot["deviceCode"], target, source,
+                        phase, time.monotonic() - first_seen)
+            if await send_xt(group_id, scenarios[group_key], route, robot):
+                pending.pop(source)
 
         logger.info("XT SCAN_END scan=%s elapsed_ms=%.0f send_count=%s sleep_seconds=%s",
                     scan_number, (time.monotonic() - started_at) * 1000, sent_count, SCAN_INTERVAL_SECONDS)

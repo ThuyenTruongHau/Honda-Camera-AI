@@ -175,9 +175,9 @@ def get_hanam_positions_catalog() -> Dict[str, Dict[str, Any]]:
 
 
 @router.post("/api/auto-dispatch")
-async def set_auto_dispatch(enabled: bool = Body(..., embed=True)):
-    pos_manager.dispatch_enabled = enabled
-    return {"dispatch_enabled": enabled}
+async def set_auto_dispatch(enabled: bool = Body(...), group_id: str = Body("HaNam")):
+    await pos_manager.set_dispatch_enabled(group_id, enabled)
+    return {"group_id": group_id, "dispatch_enabled": enabled}
 
 
 @router.get("/api/positions")
@@ -226,11 +226,12 @@ async def get_positions():
             if p is not None:
                 pos_to_order[str(p).strip()] = oid
 
+    dispatch_enabled = pos_manager.is_dispatch_enabled("HaNam")
     for pos_id_str, item in catalog.items():
           # chỉ đưa Hà Nam vào thống kê, bỏ qua các đơn tracking_task của các dự án khác
         key = ("HaNam", pos_id_str)
         confirmed_info = pos_manager._position_state.get(key, {})
-        confirmed_label = confirmed_info.get("label", "chua_xac_nhan")
+        confirmed_label = confirmed_info.get("label", "chua_xac_nhan") if dispatch_enabled else "block"
         is_blocked = (confirmed_label == "block")
         is_failed = pos_manager.is_failed(pos_id_str, "HaNam")
         is_dispatching = (key in pos_manager._dispatching)
@@ -285,7 +286,7 @@ async def get_positions():
     positions_list.sort(key=lambda x: (0 if x["is_source"] else 1, x["pos_id"]))
 
     return {
-        "dispatch_enabled": pos_manager.dispatch_enabled,
+        "dispatch_enabled": dispatch_enabled,
         "summary": {
             "total": len(positions_list),
             "hang": hang_count,
