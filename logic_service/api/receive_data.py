@@ -13,12 +13,15 @@ router = APIRouter()
 @router.post("/ai-data")
 async def receive_data(payload: Dict):
     try:
-        received_points = list(payload.keys())
-        hang_list = [k for k, v in payload.items() if isinstance(v, dict) and v.get("label") == "hang"]
-        if hang_list:
-            logger.info(f"📥 [NHẬN TÍN HIỆU AI] Nhận các ô: {received_points} | Đang CÓ HÀNG tại: {hang_list}")
+        hang_by_area = {}
+        for point, info in payload.items():
+            if isinstance(info, dict) and info.get("label") == "hang":
+                area = str(info.get("group_id") or "(thiếu group_id)")
+                hang_by_area.setdefault(area, []).append(point)
+        for area, points in hang_by_area.items():
+            logger.info("AI DATA area=%s | Đang có hàng tại: %s", area, ", ".join(points))
         await pos_manager.update_state(payload)
-        return {"status": "success", "message": "Data updated", "active_hang": len(hang_list)}
+        return {"status": "success", "message": "Data updated", "active_hang": sum(len(points) for points in hang_by_area.values())}
     except Exception as e:
         logger.error(f"Error updating state: {e}")
         raise HTTPException(status_code=500, detail=str(e))
