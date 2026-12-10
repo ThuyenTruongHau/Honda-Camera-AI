@@ -7,7 +7,7 @@ from math import isfinite
 from pathlib import Path
 
 from services.POS_manager import pos_manager
-from services.RCS_service import add_task
+from services.RCS_service import XTOrderQueue
 from services.Robot_manager import robot_service
 from services.Task_manager import task_service
 from shared.logger import get_logger
@@ -122,8 +122,9 @@ def select_xt(groups, waiting):
                     break
 
 
-async def send_xt(group_id, scenario, route, robot=None):
+async def enqueue_xt(send_queue, group_id, scenario, route, robot=None):
     source, destination = route["from"], route["to"]
+    device_code = robot["deviceCode"] if robot is not None else None
     prefix = "X" if robot is None else "Z"
     order_id = f"{prefix}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}"
     detail = {"taskPath": f"{source},{destination}"}
@@ -135,10 +136,8 @@ async def send_xt(group_id, scenario, route, robot=None):
     else:
         model_code = scenario["process_code_inzone"]
         priority = 4
-        device_code = robot["deviceCode"]
         detail["assignRobotIds"] = robot["deviceName"]
         tracked["device_code"] = device_code
-        task_service.xt_robot_orders[device_code] = order_id
 
     payload = {
         "modelProcessCode": model_code,
@@ -148,22 +147,18 @@ async def send_xt(group_id, scenario, route, robot=None):
         "taskOrderDetail": [detail],
     }
 
-    if not await add_task(payload, log=logger):
-        if robot is not None:
-            task_service.xt_robot_orders.pop(device_code, None)
-        await pos_manager.mark_failed(source, group_id)
-        logger.info("XT RESULT order=%s source=%s send_failed=true released_amr=%s",
-                    order_id, source, tracked.get("device_code"))
+    if not send_queue.enqueue_task(payload, tracked):
         return False
 
     await pos_manager.block_point(source, group_id)
-    await task_service.track_for_task(order_id, tracked)
-    logger.info("XT RESULT order=%s source=%s blocked=true held_amr=%s",
-                order_id, source, tracked.get("device_code"))
+    if device_code is not None:
+        task_service.xt_robot_orders[device_code] = order_id
+    logger.info("XT QUEUED order=%s group=%s source=%s amr=%s",
+                order_id, group_id, source, device_code)
     return True
 
 
-async def scan_xt(groups):
+async def scan_xt(groups, send_queue):
     waiting = {}
     sources_by_group = {}
     scenarios = {}
@@ -180,7 +175,7 @@ async def scan_xt(groups):
     while True:
         scan_number += 1
         started_at = time.monotonic()
-        sent_count = 0
+        queued_count = 0
         logger.info("XT SCAN_BEGIN scan=%s", scan_number)
         states_by_group = {}
         for group_id, sources in sources_by_group.items():
@@ -212,27 +207,29 @@ async def scan_xt(groups):
 
                 first_seen = pending[source]
                 if now - first_seen >= timeout and not pos_manager.is_failed(source, group_id):
-                    sent_count += 1
+                    if not await enqueue_xt(send_queue, group_id, scenario, route):
+                        continue
+                    pending.pop(source)
+                    queued_count += 1
                     logger.info("XT timeout scan=%s seq=%s group=%s scenario=%s route=%s,%s waited=%.1fs timeout=%ss",
-                                scan_number, sent_count, group_id, scenario_id, source, destination,
+                                scan_number, queued_count, group_id, scenario_id, source, destination,
                                 now - first_seen, timeout)
-                    if await send_xt(group_id, scenario, route):
-                        pending.pop(source)
 
         for group_id, scenario_id, robot, target, source, phase in select_xt(groups, waiting):
             group_key = (group_id, scenario_id)
             pending = waiting[group_key]
             first_seen = pending[source]
             route = routes[group_key][source]
-            sent_count += 1
+            if not await enqueue_xt(send_queue, group_id, scenarios[group_key], route, robot):
+                continue
+            pending.pop(source)
+            queued_count += 1
             logger.info("XT chon scan=%s seq=%s group=%s scenario=%s amr=%s dich_pt=%s o_xt=%s luot=%s waited=%.1fs",
-                        scan_number, sent_count, group_id, scenario_id, robot["deviceCode"], target, source,
+                        scan_number, queued_count, group_id, scenario_id, robot["deviceCode"], target, source,
                         phase, time.monotonic() - first_seen)
-            if await send_xt(group_id, scenarios[group_key], route, robot):
-                pending.pop(source)
 
-        logger.info("XT SCAN_END scan=%s elapsed_ms=%.0f send_count=%s sleep_seconds=%s",
-                    scan_number, (time.monotonic() - started_at) * 1000, sent_count, SCAN_INTERVAL_SECONDS)
+        logger.info("XT SCAN_END scan=%s elapsed_ms=%.0f queued_count=%s sleep_seconds=%s",
+                    scan_number, (time.monotonic() - started_at) * 1000, queued_count, SCAN_INTERVAL_SECONDS)
         await asyncio.sleep(SCAN_INTERVAL_SECONDS)
 
 
@@ -246,10 +243,11 @@ async def empty_inzone_worker():
             if scenario.get("xt_routes"):
                 groups.append((group_id, scenario_id, scenario))
 
-    task = asyncio.create_task(scan_xt(groups))
-    try:
-        yield
-    finally:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+    async with XTOrderQueue(logger).run() as send_queue:
+        task = asyncio.create_task(scan_xt(groups, send_queue))
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
