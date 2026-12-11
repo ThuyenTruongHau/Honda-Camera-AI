@@ -75,7 +75,7 @@ class EvidenceTests(unittest.TestCase):
             evidence = DetectionEvidence({"debug_save_snapshots": True, "debug_snapshot_dir": directory})
             frame = np.zeros((480, 640, 3), dtype=np.uint8)
             evidence.record("../cam1", frame, [[20, 30, 60, 90, .9, 0]], {0: "hang"},
-                            [ROI], {"123": "hang"}, normalize_roi_names=True)
+                            [ROI], {"123": "hang"})
             files = list(Path(directory).rglob("*.jpg"))
             self.assertEqual(len(files), 1)
             self.assertEqual(files[0].parent.name, "cam1")
@@ -302,14 +302,18 @@ class SpawnTests(unittest.TestCase):
                       "cluster_capture_read_timeout_ms": 1000, "cluster_source_retry_delay": 1,
                       "cluster_start_concurrency": 1, "log_dir": str(root / "logs")}
             process = ctx.Process(target=capture_process, args=(commands, events, authority, frames, config, health))
-            assignment = {"camera_id": "cam1", "assignment_epoch": 2, "camera_path": video, "roi": []}
+            assignment = {"camera_id": "cam1", "assignment_epoch": 2, "camera_path": video, "roi": [],
+                          "model_id": "hn_v1", "inference_group_id": "HN"}
             process.start()
             try:
                 commands.put({"action": "START", "assignment": assignment})
                 deadline = time.monotonic() + 10
-                while health.get(("cam1", 2), {}).get("frames_received", 0) < 1 and time.monotonic() < deadline:
+                while (health.get(("cam1", 2), {}).get("frames_received", 0) < 1
+                       or ("cam1", 2) not in frames) and time.monotonic() < deadline:
                     time.sleep(.05)
                 self.assertGreaterEqual(health.get(("cam1", 2), {}).get("frames_received", 0), 1)
+                self.assertEqual(frames[("cam1", 2)]["model_id"], "hn_v1")
+                self.assertEqual(frames[("cam1", 2)]["inference_group_id"], "HN")
                 authority.clear()
                 commands.put({"action": "STOP", "assignment": assignment})
                 self.assertEqual(events.get(timeout=5)["status"], "STOPPED")
@@ -382,6 +386,14 @@ class HTTPDiagnosticTests(unittest.IsolatedAsyncioTestCase):
 
 
 class APITests(unittest.IsolatedAsyncioTestCase):
+    async def test_health_returns_503_before_startup(self):
+        import httpx
+        import main
+        with patch.object(main.app.state, "ai_service", None, create=True):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as client:
+                response = await client.get("/health")
+        self.assertEqual(response.status_code, 503)
+
     async def test_endpoint_returns_current_worker_diagnostics(self):
         import httpx
         import main

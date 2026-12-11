@@ -91,6 +91,8 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
                         logger.info("RTSP_STREAMING camera_id=%s epoch=%s source_size=%sx%s output_size=%sx%s", cid, epoch, frame.shape[1], frame.shape[0], *FRAME_SIZE)
                         first_frame = False
                     item = {"camera_id": cid, "assignment_epoch": epoch,
+                            "model_id": assignment.get("model_id", "default"),
+                            "inference_group_id": assignment.get("inference_group_id", ""),
                             "group_id": str(assignment.get("group_id", "")),
                             "camera_name": assignment.get("camera_name") or cid,
                             "captured_at": time.time(), "roi": assignment["roi"],

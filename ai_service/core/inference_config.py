@@ -1,4 +1,4 @@
-"""YOLO prediction options shared by both service runtimes."""
+"""YOLO prediction options for the camera inference process."""
 
 FRAME_SIZE = (640, 480)  # OpenCV uses (width, height).
 EXPECTED_CLASS_NAMES = {0: "hang"}

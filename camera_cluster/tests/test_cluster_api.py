@@ -43,6 +43,18 @@ class ClusterAPITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["cameras"][0]["camera_id"], "cam1")
 
+    async def test_assignment_carries_model_route_while_runtime_is_unready(self):
+        self.runtime.catalog["cam1"].update(model_id="hn_v1", inference_group_id="HN")
+        await self.client.post("/cluster/register", json={"worker_id": "AI-01"})
+        await self.client.post("/cluster/heartbeat", json={"worker_id": "AI-01", "ready": False})
+        await self.runtime.tick()
+        response = await self.client.post("/cluster/heartbeat", json={"worker_id": "AI-01", "ready": False})
+        self.assertEqual(response.status_code, 200)
+        assignment = response.json()["assignments"][0]
+        self.assertEqual(assignment["model_id"], "hn_v1")
+        self.assertEqual(assignment["inference_group_id"], "HN")
+        self.assertEqual(assignment["group_id"], "AF")
+
     async def test_unregistered_heartbeat_still_rejected(self):
         response = await self.client.post("/cluster/heartbeat", json={"worker_id": "unknown", "ready": True})
         self.assertEqual(response.status_code, 409)

@@ -65,7 +65,7 @@ Python hướng dẫn tái tạo venv tại nơi đích, không coi venv là th�
 
 Chọn bộ torch/torchvision theo [PyTorch Start Locally](https://docs.pytorch.org/get-started/locally/). Ultralytics cũng hướng dẫn cài bản PyTorch phù hợp trước khi cài package của họ: [Ultralytics Quickstart](https://docs.ultralytics.com/quickstart/).
 
-requirements.txt hiện tại có nhiều ràng buộc >=, httpx lặp và cả dependency legacy/tiện ích đóng gói. Nó là đầu vào phát triển, chưa phải lock vận hành. Không freeze toàn bộ Python global trên máy lập trình vì có thể lấy cả các package không liên quan. Có thể dùng nguyên requirements hiện có để chuẩn bị bản đầu, nhưng phải giải quyết dependency và freeze từ venv sạch. Việc tách requirements riêng cho cluster cần làm có kiểm chứng ở đợt đóng gói cụ thể.
+requirements.txt hiện tại có nhiều ràng buộc >= và chưa phải lock vận hành. Dependency MongoDB, MQTT và tiện ích legacy đã được bỏ khỏi ai_service. Không freeze toàn bộ Python global trên máy lập trình vì có thể lấy cả các package không liên quan; giải quyết dependency và freeze từ venv sạch.
 
 ### Lệnh thu thập wheel sau khi môi trường release đã chạy đúng
 
@@ -116,7 +116,7 @@ Set-Location D:/Honda-AI-offline/ai_service
 Copy-Item .env.example .env
 ```
 
-Lệnh copy chỉ dùng lần cài đầu khi chưa có .env. Điền WORKER_ID duy nhất, CLUSTER_URL=http://<IP-master>:8002 và AI_DATA_URL=http://<IP-master>:8001/ai-data. Đặt WEIGHT_PATH=weights/ModelHN_170926.engine, CLUSTER_ENABLED=true và APP_DEBUG=false. Máy AI chỉ cài ai_service; camera_cluster và logic_service chạy trên master, theo [hướng dẫn điều phối](../camera_cluster/README.md).
+Lệnh copy chỉ dùng lần cài đầu khi chưa có .env. Điền WORKER_ID duy nhất, CLUSTER_URL=http://<IP-master>:8002 và AI_DATA_URL=http://<IP-master>:8001/ai-data. Đặt WEIGHT_PATH=weights/ModelHN_170926.engine và APP_DEBUG=false. Máy AI chỉ cài ai_service; camera_cluster và logic_service chạy trên master, theo [hướng dẫn điều phối](../camera_cluster/README.md).
 
 Không để WEIGHT_PATH trỏ tên model thiếu trong bộ cài: Ultralytics có cơ chế tải model dựng sẵn khi dùng tên pretrained; phải cung cấp model local và kiểm tra offline. Không dùng ảnh/URL Internet để test inference. Xem [Ultralytics Quickstart](https://docs.ultralytics.com/quickstart/).
 
@@ -129,7 +129,7 @@ Kiểm tra dependency/GPU trước khi mở dịch vụ:
 Với model `.engine`, `GPU available` phải true và TensorRT phải import được trong cùng môi trường Python. Loader chạy thử model trước khi báo ready; thiếu CUDA/TensorRT hoặc sai class sẽ báo lỗi, không tự chuyển sang model CPU khác. Kiểm tra mà không mở RTSP hoặc gửi dữ liệu:
 
 ```powershell
-../.venv/Scripts/python.exe -c "from core.config import settings; from shared.model_runtime import load_detection_model; load_detection_model(settings.weight_path)"
+../.venv/Scripts/python.exe -c "from core.config import Settings; from shared.model_runtime import load_detection_model; load_detection_model(Settings().weight_path)"
 ```
 
 Khởi động từ folder ai_service:

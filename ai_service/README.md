@@ -1,5 +1,7 @@
 # ai_service — Đọc camera và xuất kết quả detect
 
+Catalog camera/ROI nằm tại `camera_cluster/config/cameras.json` trên master. Coordinator đọc file JSON và cấp assignment cho máy AI qua HTTP; `ai_service` không đọc MongoDB.
+
 Chạy trên từng máy AI Windows/NVIDIA. Không cần cài camera_cluster hoặc logic_service trên máy AI. Mỗi máy một WORKER_ID/instance duy nhất; kết nối coordinator không dùng token.
 
 ## Hai kết nối tách biệt
@@ -16,7 +18,7 @@ Không gửi /ai-data tới camera_cluster. Service này không có endpoint nh�
 1. Giữ khóa worker cục bộ, bắt đầu không có camera, tạo process capture/detector.
 2. Register và heartbeat khoảng 3 giây/lần tới coordinator. AI báo ready và claim camera_id/epoch còn quyền; nhận assignment RTSP/ROI và lease.
 3. Reconcile mở camera mới, cập nhật deadline hoặc dừng camera bị bỏ/đổi epoch. Quyền cục bộ dùng monotonic và biên dừng sớm 1 giây.
-4. Camera đọc RTSP trực tiếp; frame resize 640×480. Capture chia vào NUM_PROCESS theo số camera, mỗi camera một thread; một detector chạy YOLO theo batch.
+4. Camera đọc RTSP trực tiếp; frame resize 640×480. Capture chia vào NUM_PROCESS theo số camera, mỗi camera một thread; một detector quản lý các model đang cần và chạy batch riêng cho từng model.
 5. Detector tạo hang/trong cho điểm xác định được, bỏ ROI không chắc chắn và 10001546; chỉ giữ dữ liệu mới nhất.
 6. Report khoảng 1 giây/lần dùng HTTP client dữ liệu riêng, gửi map điểm thẳng logic_service. Lỗi nhận dữ liệu không khiến AI tự đăng ký lại coordinator.
 
@@ -33,14 +35,17 @@ captured_at chỉ dùng nội bộ để chọn/bỏ frame cũ và đối chiế
 
 ## Khi AI chết hoặc quay lại
 
-Coordinator chờ lease cũ hết rồi cấp camera cho máy còn lại với epoch tăng. AI quay lại register từ danh sách rỗng, không tự nhận lại camera cũ. Khi cân lại, coordinator xóa owner camera dư, chờ lease cũ hết và cấp cho máy thiếu. AI cũ dừng theo response hoặc deadline; watchdog phục hồi process lỗi. Một RTSP riêng lỗi được retry tại chỗ, chưa tự chuyển máy chỉ vì thiếu frame.
+Coordinator dùng heartbeat để xác định máy còn liên lạc, không dùng `ready` của inference để chia lại camera. Khi mất heartbeat và lease cũ hết, camera được cấp cho máy còn lại với epoch tăng. AI quay lại register từ danh sách rỗng, không tự nhận lại camera cũ. Sau khi heartbeat ổn định đủ recovery delay, coordinator cân lại: xóa owner camera dư, chờ lease cũ hết và cấp cho máy thiếu. AI cũ dừng theo response hoặc deadline.
+
+Detector lỗi, inference quá timeout hoặc đổi batch không làm thu hồi camera. Watchdog restart detector tại máy, giữ RTSP và assignment. Capture process/thread lỗi được mở lại tại máy với cùng epoch nếu còn lease. Một RTSP riêng lỗi được retry tại chỗ. `ready=false` và `/health` HTTP 503 vẫn phản ánh lỗi runtime, nhưng không yêu cầu cluster chuyển camera. Nếu inference hỏng kéo dài mà heartbeat vẫn đến, camera vẫn ở máy đó và không có kết quả detect mới.
+
+Heartbeat và gửi `/ai-data` dùng client riêng; gửi kết quả không giữ khóa control, nên HTTP dữ liệu chậm không chặn heartbeat. Khi mất kết nối coordinator và hết deadline cục bộ, AI vẫn dừng capture/inference/gửi kết quả để tránh trùng quyền.
 
 300 camera: 75/75/75/75 → 100/100/100 → 75/75/75/75. Với 74 camera mẫu: 19/19/18/18 → 25/25/24 → 19/19/18/18.
 
 ## Cấu hình mẫu
 
 ```dotenv
-CLUSTER_ENABLED=true
 CLUSTER_URL=http://192.168.1.10:8002
 AI_DATA_URL=http://192.168.1.10:8001/ai-data
 WORKER_ID=AI-01
@@ -48,15 +53,41 @@ APP_DEBUG=false
 WEIGHT_PATH=weights/ModelHN_170926.engine
 ```
 
-Đổi WORKER_ID cho từng máy. Các mặc định khác: TARGET_FPS=5, NUM_PROCESS=4, report interval=1 giây, HTTP timeout=2 giây, max frame age cục bộ=3 giây. Khi cluster tắt, luồng legacy vẫn giữ cấu hình riêng hiện có.
+Đổi WORKER_ID cho từng máy. Các mặc định khác: TARGET_FPS=5, NUM_PROCESS=4, inference batch tối đa 4, report interval=1 giây, HTTP timeout=2 giây, max frame age cục bộ=3 giây. Service chỉ chạy luồng coordinator, không còn tùy chọn CLUSTER_ENABLED hay nhánh MongoDB.
 
 Từ ai_service chạy `python -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1`. Không --reload và không tạo hai instance cùng worker ID. Khóa cục bộ chỉ bảo vệ cùng đường dẫn bản cài, không phát hiện trùng ID trên máy khác.
 
 Xem [coordinator và triển khai](../camera_cluster/README.md), [contract](../docs/contract-ai-to-logic.md) và [cài offline](../docs/ai-service-offline-deployment.md).
 
+## Nhiều model cho các nhóm camera
+
+Hỗ trợ tối đa 5 model, đều phải có class `{0: "hang"}`. `group_id` tiếp tục là nhóm nghiệp vụ gửi logic_service; `inference_group_id` là nhóm chọn model trên coordinator. Một nhóm gán cố định một model, nhiều nhóm có thể dùng cùng `model_id` và dùng chung một model đã nạp trong process detector.
+
+Trên mỗi máy AI, chuẩn bị `config/models.json` theo [models.example.json](config/models.example.json). Cùng một `model_id` phải chỉ đúng bộ weights đã thống nhất trên mọi máy. File mẫu có hai model; không tự suy đoán class hoặc độ phù hợp của engine HNAE trước khi chạy thử. Đường dẫn weights tương đối tính từ `ai_service`.
+
+```dotenv
+MODELS_CONFIG_PATH=config/models.json
+CLUSTER_INFERENCE_BATCH_SIZE=4
+MODEL_IDLE_UNLOAD_SECONDS=60
+MODEL_RETRY_SECONDS=10
+CAMERA_SUMMARY_INTERVAL=60
+```
+
+Mỗi model có `weight_path` và tùy chọn `batch_size` trong JSON. Nếu bỏ `batch_size`, dùng `CLUSTER_INFERENCE_BATCH_SIZE`. Engine phải hỗ trợ kích thước input và các batch thực tế từ 1 đến giới hạn đã cấu hình; service không chờ batch đầy và không tự đổi model khi lỗi.
+
+Detector khởi động mà chưa nạp weights. Khi nhận assignment, nó đọc model từ quyền camera còn hạn, nạp và chạy thử model đó ngay cả khi RTSP chưa có frame. Frame được gom theo model, ưu tiên camera lâu chưa được xử lý. Nạp model mới có thể làm các model khác chờ tạm thời trong cùng process; heartbeat tiếp tục ở controller riêng.
+
+Không còn camera được giao nào dùng model thì giữ thêm `MODEL_IDLE_UNLOAD_SECONDS`, sau đó bỏ model và giải phóng bộ nhớ không còn dùng. Một model load/predict lỗi được đánh dấu failed, thử lại sau `MODEL_RETRY_SECONDS`; model khác tiếp tục khi backend vẫn hoạt động. Thiếu `model_id` hoặc file weights báo lỗi rõ ràng, không fallback. Camera của model lỗi không phát sinh nhãn `trong` giả và không bị chuyển máy chỉ vì lỗi model. Process treo/chết vẫn được watchdog restart tại máy, giữ assignment còn hạn.
+
+Trong `/diagnostics/cameras`, `models` hiển thị `inactive/loading/ready/failed/unloaded`, số camera và giới hạn batch; mỗi camera có `inference_group_id`, `model_id`, `model_state` nếu detector đã cập nhật trạng thái. `runtime_ready` chỉ true khi các model đang cần đều sẵn sàng; trạng thái này không quyết định chia lại camera.
+
+Để chuyển đổi: cập nhật cả hai service, chuẩn bị model catalog và weights trên mọi máy, rồi chuyển catalog master sang schema 2 theo [mẫu nhiều model](../camera_cluster/config/cameras.multi-model.example.json). Giữ RTSP/ROI thực, chỉ bổ sung nhóm; không ghi đè config vận hành bằng mẫu. Dừng/cập nhật/khởi động đồng bộ và bảo toàn boot generation. Catalog chỉ nạp lúc khởi động; đổi nhóm/model cần đợt restart có kiểm soát để cấp epoch mới.
+
+Catalog camera dạng mảng hoặc schema 1 vẫn dùng `model_id=default`. Để `MODELS_CONFIG_PATH` rỗng thì `default` lấy `WEIGHT_PATH` như trước. Nếu bật model catalog trong khi còn camera cũ, phải khai báo thêm ID `default` trong catalog (vẫn tối đa 5 ID). Model mới không có trong catalog cục bộ sẽ hiện failed thay vì chạy nhầm weights.
+
 ## Cách chạy model AI
 
-Cả luồng legacy và cluster dùng chung các tham số inference sau:
+Tiến trình detector dùng các tham số inference sau:
 
 ```python
 model = YOLO(weight_path, task="detect")
@@ -66,19 +97,19 @@ results = model.predict(
 )
 ```
 
-Đường dẫn model lấy từ `WEIGHT_PATH`; các tham số predict dùng chung tại `core/inference_config.py`. Frame đầu vào hiện được resize về **640×480**. `iou=0.45` là ngưỡng NMS của model, độc lập với ngưỡng giao nhau giữa box và ROI khi chuyển kết quả thành `hang`/`trong`.
+Đường dẫn model lấy từ model catalog hoặc `WEIGHT_PATH` cho cấu hình một model cũ; các tham số predict dùng chung tại `core/inference_config.py`. Frame đầu vào hiện được resize về **640×480**. `iou=0.45` là ngưỡng NMS của model, độc lập với ngưỡng giao nhau giữa box và ROI khi chuyển kết quả thành `hang`/`trong`.
 
 Service dùng `WEIGHT_PATH=weights/ModelHN_170926.engine`, là engine YOLO26s với class duy nhất `{0: "hang"}`. Model `.pt` cũ cùng phần tên chứa `hang, qr` đã được bỏ khỏi bộ source; loader vẫn từ chối model sai class để tránh dùng nhầm. Đường dẫn tương đối của weights được tính từ thư mục `ai_service`, không phụ thuộc thư mục chạy lệnh.
 
 Model TensorRT `.engine` cần PyTorch bản CUDA, GPU NVIDIA và TensorRT tương thích trong **cùng môi trường Python**. Service chọn GPU `0`, truyền device vào `predict()` và không gọi `model.to()` với engine. Thiếu CUDA/TensorRT sẽ báo `ModelRuntimeUnavailable`, không chuyển sang model khác. `.pt` đúng class vẫn có thể chạy CPU khi người vận hành chủ động cấu hình `WEIGHT_PATH`.
 
-Loader chạy thử một frame **640×480** bằng đúng tham số predict, kiểm tra tên class, rồi mới ghi `MODEL_READY` và cho cluster nhận camera. Lỗi deserialize engine hoặc sai class khiến runtime chưa sẵn sàng; `/health` trả 503 kèm nguyên nhân. Log `MODEL_LOADING` có đường dẫn tuyệt đối và SHA-256 để đối chiếu model thực tế.
+Loader chạy thử một frame **640×480** bằng đúng tham số predict, kiểm tra tên class, rồi mới ghi `MODEL_READY` và xử lý frame bằng model đó. Lỗi deserialize engine hoặc sai class khiến model chưa sẵn sàng; `/health` trả 503 khi model đang cần bị lỗi. Cluster vẫn giao/gia hạn camera theo heartbeat. Log `MODEL_LOADING` có đường dẫn tuyệt đối và SHA-256 để đối chiếu model thực tế; `MODEL_REQUIRED` ghi ID model tương ứng.
 
 Kiểm tra model và môi trường mà không mở camera hoặc gửi dữ liệu:
 
 ```powershell
 # Chạy từ ai_service bằng đúng Python dùng để khởi động service.
-python -c "from core.config import settings; from shared.model_runtime import load_detection_model; load_detection_model(settings.weight_path)"
+python -c "from core.config import Settings; from shared.model_runtime import load_detection_model; load_detection_model(Settings().weight_path)"
 ```
 
 Kiểm thử bằng backend giả lập: `python -m unittest discover -s tests -p test_model_runtime.py -v` và `python -m unittest discover -s tests -p test_yolo_inference.py -v`. Các test này không chạy engine thật hoặc kết nối camera.
@@ -92,7 +123,7 @@ python -m venv --system-site-packages .venv-gpu
 ./.venv-gpu/Scripts/python.exe -m pip install --upgrade pip==25.3
 ./.venv-gpu/Scripts/python.exe -m pip install --timeout 120 --resume-retries 10 -r ai_service/requirements-gpu.txt
 Set-Location ai_service
-../.venv-gpu/Scripts/python.exe -c "from core.config import settings; from shared.model_runtime import load_detection_model; load_detection_model(settings.weight_path)"
+../.venv-gpu/Scripts/python.exe -c "from core.config import Settings; from shared.model_runtime import load_detection_model; load_detection_model(Settings().weight_path)"
 ../.venv-gpu/Scripts/python.exe -m uvicorn main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
@@ -100,7 +131,7 @@ Set-Location ai_service
 
 ## Kiểm tra RTSP thật và kết quả detect (cluster)
 
-Trong `.env` của **từng máy AI**, giữ `CLUSTER_ENABLED=true`, `APP_DEBUG=false`, điền đúng `CLUSTER_URL`, `WORKER_ID` và model đã train. Bật chẩn đoán như sau rồi khởi động lại service:
+Trong `.env` của **từng máy AI**, giữ `APP_DEBUG=false`, điền đúng `CLUSTER_URL`, `WORKER_ID` và model đã train. Bật chẩn đoán như sau rồi khởi động lại service:
 
 ```dotenv
 WEIGHT_PATH=weights/ModelHN_170926.engine
@@ -142,7 +173,7 @@ Get-ChildItem logs/ai_*.log | Select-String 'RTSP_|CAMERA_SUMMARY|MODEL_|DETECTI
 | `last_delivered_frame_at` | Timestamp của frame gần nhất đã được logic service xác nhận cho camera này |
 | `control_error` / `delivery_error` | Loại lỗi và HTTP status nếu có; lỗi control có thể làm hết lease, lỗi delivery liên quan đường gửi kết quả |
 
-Không có assignment thì `all_connected=false`, `all_detecting=false`. `/health` vẫn kiểm tra runtime; dùng `/diagnostics/cameras` để kiểm tra camera. `runtime_ready=true` và `registered=true` chưa đủ để kết luận đã có hình. Nếu model/worker còn khởi động, chờ coordinator cấp assignment sau giai đoạn ready ổn định.
+Không có assignment thì `all_connected=false`, `all_detecting=false`. `/health` vẫn kiểm tra runtime; dùng `/diagnostics/cameras` để kiểm tra camera. `runtime_ready=true` và `registered=true` chưa đủ để kết luận đã có hình. Coordinator cấp assignment sau giai đoạn heartbeat ổn định, độc lập với trạng thái nạp model; chưa inference thành công thì chưa có kết quả detect mới.
 
 Log ở `logs/ai_<pid>.log`, có PID/thread để phân biệt controller, capture và detector trên Windows. File xoay mỗi ngày, giữ tối đa 30 bản xoay cho mỗi file process; các file PID từ những lần khởi động cũ vẫn cần dọn theo chính sách vận hành. Log ứng dụng không ghi URL RTSP/token. Các thông báo native từ OpenCV/FFmpeg trên console nằm ngoài bộ lọc logging Python.
 

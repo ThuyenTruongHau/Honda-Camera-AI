@@ -94,8 +94,7 @@ class ModelHealthTests(unittest.IsolatedAsyncioTestCase):
         service = SimpleNamespace(manager=True, ready=lambda: False,
                                   health={"error_type": "ModelRuntimeUnavailable",
                                           "error_message": "CUDA-enabled PyTorch is required"})
-        with patch.object(main.app.state, "ai_service", service, create=True), \
-                patch.object(main, "settings", SimpleNamespace(cluster_enabled=True)):
+        with patch.object(main.app.state, "ai_service", service, create=True):
             with self.assertRaises(HTTPException) as raised:
                 await main.health_check()
         self.assertEqual(raised.exception.status_code, 503)

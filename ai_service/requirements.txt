@@ -39,5 +39,3 @@ matplotlib>=3.7.0
 
 pydantic-settings>=2.0.3
 python-dotenv>=0.21.0
-# MongoDB is used by the legacy runtime.
-motor>=3.3.0

@@ -3,6 +3,7 @@ import re
 import time
 from pathlib import Path
 
+from core.point_contract import normalize_point_id
 from shared.logger import get_logger
 
 
@@ -11,7 +12,7 @@ def camera_summary(records, capture, detections, max_age, now=None):
     cameras = []
     for record in records:
         cid = record["camera_id"]
-        key = (cid, record["assignment_epoch"]) if "assignment_epoch" in record else cid
+        key = (cid, record["assignment_epoch"])
         source = dict(capture.get(key, {}))
         result = dict(detections.get(key, {}))
         frame_at = source.get("last_frame_at")
@@ -23,6 +24,8 @@ def camera_summary(records, capture, detections, max_age, now=None):
             "camera_id": cid, "camera_name": record.get("camera_name", cid),
             "assignment_epoch": record.get("assignment_epoch"),
             "group_id": record.get("group_id"), "roi_count": len(record.get("roi", [])),
+            "inference_group_id": record.get("inference_group_id", ""),
+            "model_id": record.get("model_id", "default"),
             **source, "connected": connected, "frame_age_seconds": frame_age,
             "detection_age_seconds": detection_age,
             "detecting": bool(connected and detection_age is not None and detection_age <= max_age),
@@ -67,7 +70,7 @@ class DetectionEvidence:
             except FileExistsError:
                 continue
 
-    def record(self, camera_id, frame, boxes, names, rois, labels, normalize_roi_names=False, camera_name=None):
+    def record(self, camera_id, frame, boxes, names, rois, labels, camera_name=None):
         camera_name = camera_name or camera_id
         now = time.monotonic()
         image_due = (self.config.get("debug_save_snapshots", False) and
@@ -78,11 +81,7 @@ class DetectionEvidence:
         for x1, y1, x2, y2, confidence, class_id in boxes:
             details.append({"xyxy": [x1, y1, x2, y2], "confidence": round(confidence, 4),
                             "class_id": int(class_id), "label": names[int(class_id)]})
-        if normalize_roi_names:
-            from core.point_contract import normalize_point_id
-            roi_keys = {str(r["name"]): normalize_point_id(r["name"]) for r in rois}
-        else:
-            roi_keys = {str(r["name"]): str(r["name"]) for r in rois}
+        roi_keys = {str(r["name"]): normalize_point_id(r["name"]) for r in rois}
         logger = get_logger("camera_ai_service")
         self.last_image[camera_id] = now
         temporary = None

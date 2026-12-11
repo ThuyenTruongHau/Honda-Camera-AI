@@ -1,4 +1,4 @@
-"""Load and verify the detection backend before either runtime accepts cameras."""
+"""Load and verify one detection backend before running inference."""
 import hashlib
 import importlib
 import logging
@@ -30,7 +30,7 @@ def load_detection_model(weight_path):
 
     path = resolve_model_path(weight_path)
     if not path.is_file():
-        raise FileNotFoundError(f"AI model not found: {path}; check WEIGHT_PATH")
+        raise FileNotFoundError(f"AI model not found: {path}; check WEIGHT_PATH or MODELS_CONFIG_PATH")
 
     cuda_available = torch.cuda.is_available()
     device = 0 if cuda_available else "cpu"
@@ -68,7 +68,7 @@ def load_detection_model(weight_path):
     if names != EXPECTED_CLASS_NAMES:
         raise ModelConfigurationError(
             f"Unexpected model classes: expected={EXPECTED_CLASS_NAMES}, actual={names}; "
-            "check WEIGHT_PATH. The reference ModelHN_170926 has only class 0='hang'."
+            "Check the configured weights. Each detection model must have only class 0='hang'."
         )
     logger.info("MODEL_READY weights=%s device=%s classes=%s", path, device, names)
     return model, device

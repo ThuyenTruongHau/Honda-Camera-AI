@@ -103,7 +103,7 @@ class ClusterRuntime:
                     await self._revoke(row, "worker_register")
             self.workers[data.worker_id] = {
                 "worker_id": data.worker_id, "last_seen": self.clock(),
-                "ready": False, "ready_since": None,
+                "ready": False, "ready_since": None, "online_since": None,
             }
             return await self._response(data.worker_id)
 
@@ -112,12 +112,17 @@ class ClusterRuntime:
             self.require_ready()
             worker = self._worker(data.worker_id)
             now = self.clock()
-            previous_ready = worker["ready_since"] if worker["last_seen"] + self.config.cluster_lease_seconds > now else None
+            online = worker["last_seen"] + self.config.cluster_lease_seconds > now
+            previous_ready = worker["ready_since"] if online else None
+            previous_online = worker["online_since"] if online else None
             worker.update(last_seen=now, ready=data.ready,
+                          online_since=previous_online if previous_online is not None else now,
                           ready_since=(previous_ready if previous_ready is not None else now) if data.ready else None)
             claims = {(c.camera_id, c.assignment_epoch) for c in data.cameras}
             for row in await self.repo.list_cameras():
-                if (data.ready and row["owner_worker_id"] == data.worker_id
+                # Runtime readiness is diagnostic; a live worker keeps its leases
+                # while recovering inference/capture locally.
+                if (row["owner_worker_id"] == data.worker_id
                         and row["lease_expires_at"] > now
                         and (row["camera_id"], row["assignment_epoch"]) in claims):
                     row["lease_expires_at"] = now + self.config.cluster_lease_seconds
@@ -138,9 +143,9 @@ class ClusterRuntime:
             now = self.clock()
             self.master_until = now + 30
             eligible = sorted(wid for wid, w in self.workers.items()
-                              if w["ready"] and w["last_seen"] + self.config.cluster_lease_seconds > now
-                              and w["ready_since"] is not None
-                              and now - w["ready_since"] >= self.config.cluster_recovery_delay)
+                              if w["last_seen"] + self.config.cluster_lease_seconds > now
+                              and w["online_since"] is not None
+                              and now - w["online_since"] >= self.config.cluster_recovery_delay)
             rows = await self.repo.list_cameras()
             for row in rows:
                 if row["owner_worker_id"] is not None and row["lease_expires_at"] <= now:

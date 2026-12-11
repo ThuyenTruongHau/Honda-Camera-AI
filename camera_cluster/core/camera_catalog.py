@@ -37,7 +37,13 @@ class Camera(BaseModel):
     enabled: bool = True
     config_version: int = Field(default=1, ge=1)
     group_id: Any = 0
+    inference_group_id: str = Field(default="", max_length=128)
     roi: list[Region] = Field(min_length=1)
+
+
+class InferenceGroup(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_id: str = Field(min_length=1, max_length=128)
 
 
 def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024 * 1024):
@@ -47,9 +53,27 @@ def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024
     if len(raw) > max_bytes:
         raise ValueError("Camera config exceeds configured file size limit")
     data = json.loads(raw.decode("utf-8-sig"))
+    groups, version = {}, 1
     if isinstance(data, dict):
-        if set(data) != {"schema_version", "cameras"} or data["schema_version"] != 1:
-            raise ValueError("Expected schema_version=1 and cameras array")
+        version = data.get("schema_version")
+        expected = {"schema_version", "cameras"}
+        if version == 2:
+            expected.add("inference_groups")
+        if version not in (1, 2) or set(data) != expected:
+            raise ValueError("Expected schema_version=1, or version=2 with inference_groups")
+        if version == 2:
+            definitions = data["inference_groups"]
+            if not isinstance(definitions, dict) or not definitions:
+                raise ValueError("inference_groups must be a nonempty object")
+            try:
+                for gid, definition in definitions.items():
+                    if not gid.strip() or gid != gid.strip() or len(gid) > 128:
+                        raise ValueError("Invalid inference group ID")
+                    groups[gid] = InferenceGroup.model_validate(definition).model_id
+            except Exception:
+                raise ValueError("Invalid inference group/model configuration") from None
+            if len(set(groups.values())) > 5:
+                raise ValueError("At most 5 distinct models are supported")
         data = data["cameras"]
     if not isinstance(data, list) or len(data) > max_cameras:
         raise ValueError("Camera config must be an array within the camera count limit")
@@ -64,6 +88,10 @@ def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024
         if not cid.strip() or not camera.camera_path.strip() or cid in identities:
             raise ValueError("Camera IDs and paths must be nonempty; IDs must be unique")
         identities.add(cid)
+        if version == 2 and camera.inference_group_id not in groups:
+            raise ValueError("Camera must reference a configured inference_group_id")
+        if version == 1 and camera.inference_group_id:
+            raise ValueError("Inference groups require schema_version=2")
         if len(camera.roi) > max_rois:
             raise ValueError("Camera exceeds configured ROI count limit")
         if not camera.enabled:
@@ -73,6 +101,7 @@ def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024
             raise ValueError("Enabled cameras must have globally unique ROI position names")
         positions.update(names)
         value = camera.model_dump(exclude={"camera_id"})
+        value["model_id"] = groups[camera.inference_group_id] if version == 2 else "default"
         value["_id"] = cid
         cameras.append(value)
     return cameras

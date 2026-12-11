@@ -7,6 +7,7 @@ import logging
 import json
 import httpx
 from core.worker_lock import WorkerLock
+from core.model_catalog import load_model_catalog
 from schemas.cluster import AssignmentResponse
 from schemas.detection import build_logic_payload
 from services.cluster_capture import capture_process, owns
@@ -26,6 +27,7 @@ class ClusterAIService:
         self.settings = settings
         self.worker_id = settings.worker_id
         self.worker_lock = WorkerLock(self.worker_id)
+        # Control requests stay sequential; data delivery never holds this lock.
         self.http_lock = asyncio.Lock()
         self.ctx = mp.get_context("spawn")
         self.manager = None
@@ -37,6 +39,7 @@ class ClusterAIService:
         self.client = None
         self.data_client = None
         self.detector = None
+        self.health = {}
         self.last_control_ok = None
         self.last_delivery_ok = None
         self.control_error = None
@@ -52,13 +55,14 @@ class ClusterAIService:
             raise
 
     async def _start(self):
+        self.config = self.settings.model_dump()
+        self.config["models"] = load_model_catalog(self.config)
         self.manager = self.ctx.Manager()
         self.authority, self.frames, self.results = [self.manager.dict() for _ in range(3)]
         self.health = self.manager.dict()
         self.camera_health = self.manager.dict()
         self.events = self.ctx.Queue()
         self.stop_detector = self.ctx.Event()
-        self.config = self.settings.model_dump(exclude={"mongo_url"})
         self.client = httpx.AsyncClient(base_url=self.settings.cluster_url.rstrip("/"),
                                       timeout=self.settings.cluster_http_timeout)
         if self.settings.ai_data_url:
@@ -75,10 +79,16 @@ class ClusterAIService:
     def diagnostics(self):
         summary = camera_summary(list(self.assignments.values()), self.camera_health, self.results,
                                  self.settings.cluster_max_frame_age)
+        models = dict(self.health.get("models", {}))
         for camera in summary["cameras"]:
             cid = camera["camera_id"]
             camera["last_delivered_frame_at"] = self.sent.get((cid, camera["assignment_epoch"]))
             camera["authorized"] = owns(self.authority, cid, camera["assignment_epoch"])
+            model = models.get(camera.get("model_id", "default"))
+            if model is not None:
+                camera["model_state"] = model["state"]
+                if model["state"] != "ready":
+                    camera["detecting"] = False
             if cid in self.stopping or not camera["authorized"]:
                 camera.update(connected=False, detecting=False, status="STOPPING")
         summary["connected"] = sum(c["connected"] for c in summary["cameras"])
@@ -86,7 +96,7 @@ class ClusterAIService:
         summary["all_connected"] = bool(summary["expected"]) and summary["connected"] == summary["expected"]
         summary["all_detecting"] = bool(summary["expected"]) and summary["detecting"] == summary["expected"]
         return {"scope": "assigned_to_this_worker", "worker_id": self.worker_id,
-                "runtime_ready": self.ready(), "registered": self.registered,
+                "runtime_ready": self.ready(), "registered": self.registered, "models": models,
                 "last_control_ok": self.last_control_ok, "control_error": self.control_error,
                 "delivery_enabled": bool(self.data_client), "last_delivery_ok": self.last_delivery_ok,
                 "delivery_error": self.delivery_error, **summary}
@@ -116,7 +126,8 @@ class ClusterAIService:
             self.processes[index], self.commands[index] = process, commands
 
     def _spawn_detector(self):
-        self.health.update(ready=False, error=False, busy_since=0.0, error_type="", error_message="")
+        self.health.update(ready=False, initialized=False, error=False, busy_since=0.0,
+                           loading_since=0.0, loading_model_id="", models={}, error_type="", error_message="")
         self.model_started = time.monotonic()
         self.detector = self.ctx.Process(target=detector_process,
                                          args=(self.authority, self.frames, self.results, self.health, self.stop_detector, self.config), daemon=True)
@@ -145,6 +156,12 @@ class ClusterAIService:
         if response.worker_id != self.worker_id or any(a.owner_worker_id != self.worker_id for a in response.assignments):
             raise ValueError("Assignments belong to another worker")
         desired = {a.camera_id: a for a in response.assignments}
+        for cid, new in desired.items():
+            current = self.assignments.get(cid)
+            if (current and new.assignment_epoch == current["assignment_epoch"]
+                    and (new.model_id != current.get("model_id", "default")
+                         or new.inference_group_id != current.get("inference_group_id", ""))):
+                raise ValueError("Changing camera model/group requires a new assignment epoch")
         for cid, current in list(self.assignments.items()):
             new = desired.get(cid)
             if not new or new.assignment_epoch != current["assignment_epoch"]:
@@ -155,14 +172,15 @@ class ClusterAIService:
             deadline = lease_deadline(started, response.server_time, assignment.lease_expires_at, self.settings.cluster_lease_margin)
             if deadline <= time.monotonic() or cid in self.stopping:
                 continue
-            self.authority[cid] = {"epoch": assignment.assignment_epoch, "deadline": deadline}
+            self.authority[cid] = {"epoch": assignment.assignment_epoch, "deadline": deadline,
+                                   "model_id": assignment.model_id}
             if cid not in self.assignments:
                 counts = [sum(r["process"] == i for r in self.assignments.values()) for i in range(len(self.processes))]
                 index = min(range(len(counts)), key=lambda i: counts[i])
                 record = assignment.model_dump()
                 record["process"] = index
                 self.assignments[cid] = record
-                logger.info("CAMERA_ASSIGNED camera_id=%s camera_name=%s epoch=%s process=%s roi_count=%s", cid, record.get("camera_name"), record["assignment_epoch"], index, len(record["roi"]))
+                logger.info("CAMERA_ASSIGNED camera_id=%s camera_name=%s epoch=%s process=%s roi_count=%s inference_group_id=%s model_id=%s", cid, record.get("camera_name"), record["assignment_epoch"], index, len(record["roi"]), record["inference_group_id"], record["model_id"])
                 if not record["roi"]:
                     logger.warning("CAMERA_NO_ROI camera_id=%s; detection cannot produce point labels", cid)
                 self.commands[index].put({"action": "START", "assignment": record})
@@ -219,52 +237,51 @@ class ClusterAIService:
                     if self.sent.get(key, 0) < result["captured_at"]:
                         items.append(result)
                 for offset in range(0, len(items), self.settings.cluster_report_batch_size):
-                    async with self.http_lock:
-                        if not self.registered:
-                            continue
-                        batch = [item for item in items[offset:offset + self.settings.cluster_report_batch_size]
-                                 if owns(self.authority, item["camera_id"], item["assignment_epoch"])
-                                 and time.time() - item["captured_at"] <= self.settings.cluster_max_frame_age]
-                        if not batch:
-                            continue
-                        pending = {(item["camera_id"], item["assignment_epoch"]): item["captured_at"]
-                                   for item in batch}
-                        payload = build_logic_payload(self.worker_id, batch)
-                        if not payload:
-                            continue
-                        reply = await self.data_client.post(self.settings.ai_data_url, json=payload)
-                        reply.raise_for_status()
-                        response = reply.json()
-                        acknowledgements = response.get("results")
-                        if acknowledgements is None:
-                            if response.get("status") != "success":
-                                raise ValueError("Unexpected AI data acknowledgement")
-                            # Also support the simple success response in the point contract.
-                            acknowledgements = [dict(camera_id=item["camera_id"],
-                                                     assignment_epoch=item["assignment_epoch"],
-                                                     status="accepted")
-                                                for item in batch]
-                        rejected = []
-                        for result in acknowledgements:
-                            key = (result["camera_id"], result["assignment_epoch"])
-                            if key not in pending:
-                                raise ValueError("Acknowledgement does not match the submitted cameras")
-                            if result["status"] in ("wrong_assignment", "expired", "invalid_config"):
-                                rejected.append({"camera_id": key[0], "status": result["status"]})
-                                logger.warning("AI_DATA_REJECTED camera_id=%s epoch=%s status=%s", key[0], key[1], result["status"])
-                                current = self.assignments.get(key[0])
-                                if current and current["assignment_epoch"] == key[1]:
-                                    self._stop_camera(key[0])
-                            elif owns(self.authority, *key):
-                                self.sent[key] = max(self.sent.get(key, 0), pending[key])
-                        if rejected:
-                            self.delivery_error = {"error_type": "AcknowledgementRejected", "cameras": rejected}
-                            continue
-                        self.last_delivery_ok = time.time()
-                        self.delivery_error = None
-                        if time.monotonic() - self.last_delivery_log >= self.settings.detection_log_interval:
-                            logger.info("AI_DATA_DELIVERED http_status=%s cameras=%s points=%s", reply.status_code, len(batch), len(payload))
-                            self.last_delivery_log = time.monotonic()
+                    if not self.registered:
+                        continue
+                    batch = [item for item in items[offset:offset + self.settings.cluster_report_batch_size]
+                             if owns(self.authority, item["camera_id"], item["assignment_epoch"])
+                             and time.time() - item["captured_at"] <= self.settings.cluster_max_frame_age]
+                    if not batch:
+                        continue
+                    pending = {(item["camera_id"], item["assignment_epoch"]): item["captured_at"]
+                               for item in batch}
+                    payload = build_logic_payload(self.worker_id, batch)
+                    if not payload:
+                        continue
+                    reply = await self.data_client.post(self.settings.ai_data_url, json=payload)
+                    reply.raise_for_status()
+                    response = reply.json()
+                    acknowledgements = response.get("results")
+                    if acknowledgements is None:
+                        if response.get("status") != "success":
+                            raise ValueError("Unexpected AI data acknowledgement")
+                        # Also support the simple success response in the point contract.
+                        acknowledgements = [dict(camera_id=item["camera_id"],
+                                                 assignment_epoch=item["assignment_epoch"],
+                                                 status="accepted")
+                                            for item in batch]
+                    rejected = []
+                    for result in acknowledgements:
+                        key = (result["camera_id"], result["assignment_epoch"])
+                        if key not in pending:
+                            raise ValueError("Acknowledgement does not match the submitted cameras")
+                        if result["status"] in ("wrong_assignment", "expired", "invalid_config"):
+                            rejected.append({"camera_id": key[0], "status": result["status"]})
+                            logger.warning("AI_DATA_REJECTED camera_id=%s epoch=%s status=%s", key[0], key[1], result["status"])
+                            current = self.assignments.get(key[0])
+                            if current and current["assignment_epoch"] == key[1]:
+                                self._stop_camera(key[0])
+                        elif owns(self.authority, *key):
+                            self.sent[key] = max(self.sent.get(key, 0), pending[key])
+                    if rejected:
+                        self.delivery_error = {"error_type": "AcknowledgementRejected", "cameras": rejected}
+                        continue
+                    self.last_delivery_ok = time.time()
+                    self.delivery_error = None
+                    if time.monotonic() - self.last_delivery_log >= self.settings.detection_log_interval:
+                        logger.info("AI_DATA_DELIVERED http_status=%s cameras=%s points=%s", reply.status_code, len(batch), len(payload))
+                        self.last_delivery_log = time.monotonic()
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
@@ -287,8 +304,12 @@ class ClusterAIService:
                 cid, epoch = event["camera_id"], event["assignment_epoch"]
                 current = self.assignments.get(cid)
                 if current and current["assignment_epoch"] == epoch:
-                    self._forget(cid)
-                    self.rejected[cid] = max(self.rejected.get(cid, 0), epoch)
+                    if cid in self.stopping or not owns(self.authority, cid, epoch):
+                        self._forget(cid)
+                        self.rejected[cid] = max(self.rejected.get(cid, 0), epoch)
+                    else:
+                        # A capture thread can fail independently of ownership.
+                        self._restart_camera(current)
             for index, process in enumerate(self.processes):
                 stuck = any(now - start > self.settings.cluster_camera_stop_timeout and self.assignments[cid]["process"] == index
                             for cid, start in self.stopping.items() if cid in self.assignments)
@@ -297,25 +318,42 @@ class ClusterAIService:
                     if process.is_alive():
                         process.terminate()
                     await asyncio.to_thread(process.join, 3)
+                    if process.is_alive():
+                        continue
+                    self._spawn_capture(index)
                     for cid, record in list(self.assignments.items()):
-                        if record["process"] == index:
-                            epoch = record["assignment_epoch"]
+                        if record["process"] != index:
+                            continue
+                        epoch = record["assignment_epoch"]
+                        if cid in self.stopping or not owns(self.authority, cid, epoch):
                             self.rejected[cid] = max(self.rejected.get(cid, 0), epoch)
                             self._forget(cid)
-                    self._spawn_capture(index)
+                        else:
+                            self._restart_camera(record)
             busy = self.health.get("busy_since", 0)
-            model_timeout = not self.health.get("ready") and now - self.model_started > self.settings.cluster_model_start_timeout
+            initialized = self.health.get("initialized", self.health.get("ready", False))
+            loading_since = self.health.get("loading_since", 0)
+            model_timeout = ((not initialized and now - self.model_started > self.settings.cluster_model_start_timeout)
+                             or bool(loading_since and now - loading_since > self.settings.cluster_model_start_timeout))
             if not self.detector.is_alive() or model_timeout or (busy and now - busy > self.settings.cluster_inference_timeout):
                 logger.error("DETECTOR_RESTART exitcode=%s model_timeout=%s busy_seconds=%s error_type=%s", self.detector.exitcode, model_timeout, now - busy if busy else 0, self.health.get("error_type"))
                 self.health["ready"] = False
-                for cid in list(self.assignments):
-                    self._stop_camera(cid)
                 if self.detector.is_alive():
                     self.detector.terminate()
                 await asyncio.to_thread(self.detector.join, 3)
-                await asyncio.sleep(self.settings.cluster_process_restart_delay)
-                self._spawn_detector()
+                if not self.detector.is_alive():
+                    await asyncio.sleep(self.settings.cluster_process_restart_delay)
+                    self._spawn_detector()
             await asyncio.sleep(0.1)
+
+    def _restart_camera(self, record):
+        cid, epoch = record["camera_id"], record["assignment_epoch"]
+        key = (cid, epoch)
+        self.frames.pop(key, None)
+        self.results.pop(key, None)
+        self.camera_health.pop(key, None)
+        self.commands[record["process"]].put({"action": "START", "assignment": record})
+        logger.info("CAMERA_CAPTURE_RESTART camera_id=%s epoch=%s", cid, epoch)
 
     def _forget(self, cid):
         self.authority.pop(cid, None)

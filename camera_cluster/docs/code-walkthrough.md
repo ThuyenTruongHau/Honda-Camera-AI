@@ -11,7 +11,7 @@ Folder camera_cluster chỉ có control plane; không nhận ai_data, không imp
 | core/config.Settings.validate_runtime() | Kiểm tra timeout lease, đường dẫn, không debug/reload |
 | core/camera_catalog.service_path() | Tính đường dẫn tương đối từ camera_cluster |
 | core/camera_catalog.Region.rectangle() | Kiểm tra tên ROI và tọa độ hữu hạn, hình chữ nhật hợp lệ |
-| core/camera_catalog.load_camera_catalog() | Đọc JSON giới hạn dung lượng/camera/ROI, kiểm tra ID/ROI không trùng, lọc enabled |
+| core/camera_catalog.load_camera_catalog() | Đọc JSON giới hạn dung lượng/camera/ROI, kiểm tra ID/ROI không trùng, lọc enabled; schema 2 ánh xạ inference_group_id sang model_id, tối đa 5 model |
 | core/local_master_session.LocalMasterSession.open() | Giữ khóa OS và tăng generation qua file nhỏ ghi đè |
 | LocalMasterSession.epoch_base | generation × 2^32 |
 | LocalMasterSession.close() | Nhả khóa OS, giữ file generation |
@@ -35,7 +35,7 @@ Folder camera_cluster chỉ có control plane; không nhận ai_data, không imp
 | _loop() | Tick theo chu kỳ; lỗi thì ngừng điều phối và unhealthy |
 | _worker() | Yêu cầu worker đã register |
 | register() | Thu hồi quyền trước của worker, reset readiness; nhận lại từ trạng thái trống |
-| heartbeat() | Cập nhật last_seen/ready/ready_since, gia hạn claim đúng chủ/epoch/còn hạn; trả assignments |
+| heartbeat() | Cập nhật last_seen/online_since và ready/ready_since chẩn đoán; gia hạn claim đúng chủ/epoch/còn hạn bất kể ready; trả assignments |
 | _response() | Ghép config RTSP/ROI với row quyền hiện tại, chỉ trả camera đúng chủ/còn lease |
 | tick() | Thu hồi quyền hết hạn, chọn worker đủ điều kiện, chia camera trống đã hết hàng rào lease, thu hồi phần dư để cân lại |
 | state() | Trả quyền/worker/history chẩn đoán; không có snapshot detect |
@@ -46,7 +46,7 @@ Không có ingest(), _project(), schema detection hoặc route /ai-data trong ca
 
 ## Từng bước của tick
 
-1. Chọn eligible theo ready, heartbeat chưa quá lease và ready ổn định đủ recovery delay.
+1. Chọn eligible theo heartbeat chưa quá lease và online_since đủ recovery delay; ready chỉ là trạng thái inference để chẩn đoán.
 2. Thu hồi owner có lease hết; owner trở thành null.
 3. Tính target N//M, phần dư chia thêm một camera cho các worker đầu theo ID.
 4. Với camera owner=null và lease<=now, chọn máy chưa đủ target đang ít camera nhất; tăng epoch, cấp lease mới.
@@ -58,7 +58,9 @@ Giữa bước 5 và lần cấp mới, AI cũ dừng theo phản hồi heartbea
 
 - AI _control_loop dùng CLUSTER_URL để register/heartbeat; reconcile mở/dừng camera theo assignment.
 - AI capture/detector giữ dữ liệu mới nhất và kiểm tra authority; watchdog dừng lượt cũ khi quyền hết.
+- Detector restart giữ nguyên RTSP/quyền. Capture process/thread lỗi được phục hồi tại máy với cùng epoch còn hạn; không bỏ claim chỉ vì runtime lỗi.
 - AI _report_loop dùng AI_DATA_URL và HTTP client riêng. build_logic_payload() tạo map điểm thuần; thông tin quyền không được đưa vào body của logic_service.
+- Gửi dữ liệu không giữ khóa control, nên HTTP kết quả chậm không chặn heartbeat.
 - logic_service nhận map đó qua update_state() có sẵn. Không sửa thuật toán xác nhận trạng thái, logic tự động, callback hoặc lệnh robot để thực hiện việc chia camera.
 
 Hai URL phải trỏ đúng service. Coordinator /ai-data trả 404. Khi đích dữ liệu lỗi, việc đó không buộc AI register lại với coordinator.

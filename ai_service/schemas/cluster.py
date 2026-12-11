@@ -14,6 +14,8 @@ class Assignment(BaseModel):
     camera_path: str = Field(min_length=1)
     camera_name: str = ""
     group_id: Any = 0
+    inference_group_id: str = Field(default="", max_length=128)
+    model_id: str = Field(default="default", min_length=1, max_length=128)
     roi: list[dict[str, Any]] = Field(default_factory=list)
 
 

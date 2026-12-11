@@ -16,5 +16,6 @@ class CameraClaim(Contract):
 
 
 class HeartbeatRequest(RegisterRequest):
+    # Inference health only; camera ownership follows heartbeats and leases.
     ready: bool
     cameras: list[CameraClaim] = Field(default_factory=list, max_length=10000)

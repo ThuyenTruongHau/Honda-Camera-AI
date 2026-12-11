@@ -207,14 +207,13 @@ Sửa trong `ai_service/.env`:
 
 ```dotenv
 APP_DEBUG=false
-CLUSTER_ENABLED=true
 WORKER_ID=AI-01
 CLUSTER_URL=http://192.168.1.10:8002
 AI_DATA_URL=http://192.168.1.10:8001/ai-data
 WEIGHT_PATH=weights/ModelHN_170926.engine
 ```
 
-IP phải là IP LAN của master, không dùng localhost. Một AI vẫn dùng chế độ cluster, không đổi sang legacy. Không cần Internet để đăng ký và gửi dữ liệu trên LAN.
+IP phải là IP LAN của master, không dùng localhost. Một AI vẫn nhận cấu hình camera từ catalog JSON qua coordinator. Không cần Internet để đăng ký và gửi dữ liệu trên LAN.
 
 Trong **mỗi cửa sổ chạy kiểm tra hoặc chạy AI**, đặt runtime đóng gói trước các runtime khác trong PATH:
 
@@ -293,7 +292,7 @@ Chỉ cấu hình tự khởi động sau khi chạy thủ công đạt. Xem [Ta
 | CUDA false | Đúng Python GPU, Torch CUDA, driver hỗ trợ GPU/runtime |
 | TensorRT/DLL lỗi | Wheel đúng Python x64, runtime đúng phiên bản, PATH đúng trong tiến trình chạy |
 | Engine lỗi version/GPU/class | Không đổi model tùy ý; dùng engine đúng hoặc build lại từ nguồn đã xác nhận |
-| Không đăng ký worker | LAN/master IP, cổng 8002, firewall, CLUSTER_ENABLED=true |
+| Không đăng ký worker | LAN/master IP, cổng 8002, firewall và WORKER_ID |
 | Không gửi dữ liệu | AI_DATA_URL có `/ai-data`, logic chạy :8001, xem delivery_error |
 | Worker ready nhưng camera lỗi | RTSP URL/tài khoản, LAN/VLAN, tải GPU và diagnostics camera |
 | Nhận dữ liệu nhưng task sai/không có | Map, logic_path, ID, thời gian xác nhận, kết nối ICS và callback |

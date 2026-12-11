@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "inference_groups": {
+    "HN": { "model_id": "hn_v1" },
+    "HNAE": { "model_id": "hnae_v1" }
+  },
+  "cameras": [
+    {
+      "camera_id": "cam-hn-01",
+      "camera_name": "HN example",
+      "camera_path": "rtsp://camera-hn.example/stream",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AF",
+      "roi": [{ "name": "10000101", "x1": 10, "y1": 20, "x2": 100, "y2": 120 }]
+    },
+    {
+      "camera_id": "cam-hnae-01",
+      "camera_name": "HNAE example",
+      "camera_path": "rtsp://camera-hnae.example/stream",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HNAE",
+      "group_id": "BF",
+      "roi": [{ "name": "10000201", "x1": 10, "y1": 20, "x2": 100, "y2": 120 }]
+    }
+  ]
+}

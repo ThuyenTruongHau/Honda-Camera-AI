@@ -23,7 +23,7 @@ flowchart LR
     R -->|Callback :8001| L
 ```
 
-Master chia camera tự động, không cần chia sẵn 4 file camera cho 4 máy AI. AI đọc RTSP trực tiếp. Kết quả detect gửi thẳng tới logic_service. Chế độ này không cần chạy MongoDB hoặc MQTT broker; các package legacy có thể vẫn nằm trong requirements.
+Master chia camera tự động, không cần chia sẵn 4 file camera cho 4 máy AI. AI đọc RTSP trực tiếp. Kết quả detect gửi thẳng tới logic_service. ai_service nhận cấu hình camera do coordinator cấp từ catalog JSON, không có nhánh MongoDB và không cần MQTT broker.
 
 ## 2. Chuẩn bị code và cấu hình
 
@@ -204,14 +204,13 @@ Nội dung quan trọng trong `.env` của từng máy:
 ```dotenv
 APP_PORT=8000
 APP_DEBUG=false
-CLUSTER_ENABLED=true
 WORKER_ID=AI-01
 CLUSTER_URL=http://192.168.1.10:8002
 AI_DATA_URL=http://192.168.1.10:8001/ai-data
 WEIGHT_PATH=weights/ModelHN_170926.engine
 ```
 
-Thay IP master ở **cả hai URL** trên tất cả AI; không dùng `127.0.0.1` để gọi master từ máy AI. `AI_DATA_URL` cần đầy đủ `/ai-data`, `CLUSTER_URL` là base URL. Giữ `CLUSTER_ENABLED=true`; nếu tắt sẽ quay về luồng legacy và có thể truy cập MongoDB. Không cần đặt `GROUP_ID` để chia máy trong chế độ cluster.
+Thay IP master ở **cả hai URL** trên tất cả AI; không dùng `127.0.0.1` để gọi master từ máy AI. `AI_DATA_URL` cần đầy đủ `/ai-data`, `CLUSTER_URL` là base URL. ai_service luôn nhận assignment từ coordinator, không còn tùy chọn CLUSTER_ENABLED hoặc GROUP_ID để chia máy.
 
 `NUM_PROCESS=4` là số process capture, không phải số máy AI hay số GPU. Code inference hiện chọn GPU `0`; một instance không tự dùng mọi GPU trong máy. FPS 5, batch 16 là giá trị khởi đầu; cần đo tải thật, gồm trường hợp một AI mất kết nối và các máy còn lại nhận thêm camera.
 
@@ -220,7 +219,7 @@ Thay IP master ở **cả hai URL** trên tất cả AI; không dùng `127.0.0.1
 ```powershell
 Set-Location D:\Honda-Camera-AI\ai_service
 Get-FileHash weights/ModelHN_170926.engine -Algorithm SHA256
-.\.venv-gpu\Scripts\python.exe -c "from core.config import settings; from shared.model_runtime import load_detection_model; load_detection_model(settings.weight_path)"
+.\.venv-gpu\Scripts\python.exe -c "from core.config import Settings; from shared.model_runtime import load_detection_model; load_detection_model(Settings().weight_path)"
 ```
 
 Chạy trên cả 4 máy bằng đúng Python sẽ dùng khởi động service. Loader phải chạy thử frame 640×480, kiểm tra class và ghi `MODEL_READY`. Nếu chuyển cùng engine, đối chiếu checksum. Nếu mỗi loại GPU cần engine riêng, lưu checksum và môi trường tương ứng của từng máy. Lệnh kiểm tra trên không mở camera và không gửi dữ liệu tới logic.
@@ -305,7 +304,6 @@ Master hiện là điểm lỗi chung: dừng coordinator khiến AI ngừng cam
 |---|---|
 | AI không đăng ký được | IP master trong `CLUSTER_URL`, port 8002, firewall, coordinator đang chạy |
 | Có hình/detect nhưng logic không nhận | `AI_DATA_URL` đúng master:8001/ai-data, logic đang chạy, delivery error; khởi động đúng port CLI |
-| AI cố kết nối MongoDB | `.env` chưa được đọc hoặc `CLUSTER_ENABLED` đang false; kiểm tra thư mục làm việc và biến môi trường Windows |
 | MODEL_FAILED, CUDA false, thiếu TensorRT/DLL | Đúng interpreter `.venv-gpu`, driver/runtime tương thích, engine đúng máy; chạy lại lệnh load model độc lập |
 | Model bị từ chối class | Dùng đúng engine class `hang`; kiểm tra SHA-256, không thay bằng `.pt` cũ cùng tên |
 | Worker đã đăng ký nhưng chưa có camera | Kiểm tra runtime ready, recovery delay, thời gian chờ lease, catalog có camera enabled |

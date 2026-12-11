@@ -1,0 +1,12 @@
+{
+  "models": {
+    "hn_v1": {
+      "weight_path": "weights/ModelHN_170926.engine",
+      "batch_size": 4
+    },
+    "hnae_v1": {
+      "weight_path": "weights/ModelHNAE_12022601.engine",
+      "batch_size": 4
+    }
+  }
+}

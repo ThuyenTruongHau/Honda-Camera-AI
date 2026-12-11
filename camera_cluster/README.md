@@ -34,12 +34,22 @@ Quyền nằm trong RAM. RTSP/ROI/group nằm trong catalog tĩnh; history là r
 
 1. Nạp JSON khi khởi động; đợi một lease trước khi bắt đầu giao camera.
 2. AI register bằng worker_id; đăng ký lại thu hồi quyền cũ của worker, giữ hạn lease cũ.
-3. AI heartbeat khoảng 3 giây/lần, báo ready và các cặp camera_id/epoch đang giữ quyền. Chỉ gia hạn claim đúng chủ/epoch và còn lease.
-4. Sau khi ready ổn định 10 giây, AI đủ điều kiện nhận camera. Tick mỗi giây tính target theo số camera, không theo phần cứng/zone.
+3. AI heartbeat khoảng 3 giây/lần, báo ready và các cặp camera_id/epoch đang giữ quyền. Chỉ gia hạn claim đúng chủ/epoch và còn lease; `ready` chỉ dùng chẩn đoán inference, không ảnh hưởng gia hạn hoặc quyền nhận camera.
+4. Sau khi heartbeat ổn định 10 giây (`online_since`), AI đủ điều kiện nhận camera. Tick mỗi giây tính target theo số camera, không theo phần cứng/zone. Lỗi detector, timeout inference hoặc thay đổi batch không làm worker mất tư cách nhận camera khi heartbeat vẫn đến.
 5. Khi AI chết, camera hết lease (mặc định 15 giây) được chia cho các máy còn đủ điều kiện.
 6. Khi AI trở lại, thu hồi một số camera dư trên các chủ khác, chờ hết hạn quyền cũ rồi cấp epoch mới cho máy còn thiếu. Thu hồi tối đa 10 camera dư mỗi tick.
 
+Trong lúc các worker còn heartbeat và số camera không đổi, chuyển trạng thái `ready` không gây cân lại. AI phục hồi detector/capture tại chỗ và tiếp tục claim quyền. Mất kết nối coordinator vẫn phải dừng theo lease; không dùng ping ICMP để xác định service còn sống. Cần cập nhật cả `camera_cluster` và `ai_service` để có đầy đủ hành vi phục hồi này. Nếu runtime inference hỏng kéo dài nhưng worker vẫn heartbeat, camera tiếp tục ở worker đó và thiếu kết quả mới.
+
 300 camera: 75/75/75/75 → 100/100/100 → 75/75/75/75. Catalog mẫu hiện có 74 camera/206 ROI: 19/19/18/18 → 25/25/24 → 19/19/18/18. Không bảo đảm camera trở lại đúng máy đã giữ trước khi lỗi.
+
+## Nhóm camera và model
+
+Catalog dạng mảng/schema 1 vẫn hoạt động với model mặc định của AI. Để dùng nhiều model, chuyển `config/cameras.json` sang `schema_version: 2`, thêm `inference_groups` là bảng nhóm → `{ "model_id": "..." }`, và thêm `inference_group_id` cho từng camera. Xem [cấu hình mẫu](config/cameras.multi-model.example.json). Không khai báo `model_id` trực tiếp trên camera; coordinator suy ra từ nhóm để tránh lệch cấu hình.
+
+Tối đa 5 model khác nhau; nhiều nhóm có thể dùng cùng model. `group_id` nghiệp vụ không thay đổi. Assignment mang `inference_group_id` và `model_id`, vẫn quản lý quyền theo đúng bốn trường. Cluster chia đều tổng số camera, không tính tải model và không dùng trạng thái nạp model để chuyển camera. Khi chuyển máy, nhóm/model/ROI giữ nguyên.
+
+Mọi máy AI cần file cấu hình model và weights cho các model của hệ thống. Model chỉ nạp khi có camera được giao, giải phóng sau khoảng chờ khi không còn camera dùng. Xem [cấu hình phía AI](../ai_service/README.md#nhiều-model-cho-các-nhóm-camera). Config nhóm/model được nạp khi khởi động; cập nhật trong đợt restart có kiểm soát, bảo toàn generation, không chỉnh nóng hoặc chạy hai coordinator cùng lúc.
 
 ## API
 
@@ -67,7 +77,6 @@ Chỉ copy khi các file cấu hình chưa có, không ghi đè bản vận hàn
 Trên từng AI, cấu hình hai đường độc lập:
 
 ```dotenv
-CLUSTER_ENABLED=true
 CLUSTER_URL=http://192.168.1.10:8002
 AI_DATA_URL=http://192.168.1.10:8001/ai-data
 WORKER_ID=AI-01
