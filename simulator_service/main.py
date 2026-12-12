@@ -1,15 +1,16 @@
 """
 simulator_service/main.py
-Bộ giả lập tín hiệu Camera AI toàn diện cho Honda Hà Nam.
-- Quản lý và cho phép bật/tắt HÀNG hoặc TRỐNG cho TẤT CẢ 205 vị trí (110 ô nguồn + 95 ô đích).
-- Vòng lặp ngầm: Phát dữ liệu toàn bộ 205 ô sang POST http://127.0.0.1:8000/ai-data mỗi 1.0 giây.
+Bộ giả lập tín hiệu Camera AI cho Hà Nam, MS2 và MSWE.
+- Cho phép bật HÀNG hoặc TRỐNG cho từng ô của area được chọn.
+- Phát trạng thái sang POST /ai-data mỗi giây.
 - Bảng nhật ký Real-time: Hiển thị tín hiệu gửi đi và phản hồi nhận về từ logic_service.
 """
 
-import os
+import argparse
 import json
 import time
 import asyncio
+from pathlib import Path
 from typing import Dict, Any, List
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -17,27 +18,30 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import uvicorn
 
-CONFIG_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "logic_service", "config", "map_config", "HaNam_config.json")
-)
-GROUP_ID = os.path.basename(CONFIG_PATH).removesuffix("_config.json")
-LOGIC_SERVICE_URL = "http://127.0.0.1:8000"
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "logic_service" / "config"
+GROUP_ID = "HaNam"
+AREA_PORTS = {"HaNam": 8080, "MS2": 8081, "MSWE": 8082}
+LOGIC_SERVICE_URL = "http://127.0.0.1:8001"
 
-# Bộ nhớ 205 vị trí trong RAM
 # pos_id: {"pos_id": ..., "label": "trong", "type": "source" / "dest", "details": ...}
 simulated_positions: Dict[str, Dict[str, Any]] = {}
 signal_logs: List[Dict[str, Any]] = []
 
-def load_all_hanam_points():
-    global simulated_positions
-    if not os.path.exists(CONFIG_PATH):
-        print(f"[ERROR] Không tìm thấy file: {CONFIG_PATH}")
-        return
+def load_points():
+    map_path = CONFIG_DIR / "map_config" / f"{GROUP_ID}_config.json"
+    cfg = json.loads(map_path.read_text(encoding="utf-8-sig"))
+    zone_path = CONFIG_DIR / "zone_config" / f"{GROUP_ID}_zone.json"
+    if zone_path.is_file():
+        scenarios = json.loads(zone_path.read_text(encoding="utf-8-sig"))
+        for scenario in scenarios.values():
+            for route in scenario.get("xt_routes", []):
+                cfg.setdefault(route["from"], {
+                    "logic_path": "XT in-zone",
+                    "matching": [route["from"], route["to"]],
+                    "process_code": scenario.get("process_code_inzone", ""),
+                })
 
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-
-    # 1. Nạp tất cả 110 ô nguồn
+    simulated_positions.clear()
     for pos_id, info in cfg.items():
         simulated_positions[pos_id] = {
             "pos_id": pos_id,
@@ -49,7 +53,7 @@ def load_all_hanam_points():
             "process_code": info.get("process_code", "")
         }
 
-    # 2. Quét mảng matching để gom tiếp toàn bộ 95 ô đích
+    # Các điểm đích cũng cần trạng thái để test luồng kiểm tra ô trống.
     dest_count = 0
     for pos_id, info in cfg.items():
         matching = info.get("matching", [])
@@ -70,7 +74,7 @@ def load_all_hanam_points():
 
     print(f"✅ Đã nạp đầy đủ: {len(simulated_positions)} vị trí ({len(cfg)} ô nguồn + {dest_count} ô đích)")
 
-app = FastAPI(title="Honda Ha Nam - Comprehensive Mock AI Service")
+app = FastAPI(title="Honda Camera AI Simulator")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -87,7 +91,7 @@ async def serve_dashboard():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Honda Hà Nam - Bảng Giả Lập Tín Hiệu Camera AI (205 Vị Trí)</title>
+    <title>Giả lập Camera AI — __AREA__</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -153,27 +157,27 @@ async def serve_dashboard():
 
 <header>
     <div>
-        <h1>📡 Giả Lập Tín Hiệu Camera AI — Quản Lý Toàn Bộ 205 Vị Trí (Hà Nam)</h1>
-        <p class="sub">110 Ô Nguồn Cấp + 95 Ô Đích Đệm | Cho phép Bật/Tắt HÀNG hoặc TRỐNG cho từng vị trí</p>
+        <h1>📡 Giả lập tín hiệu Camera AI — __AREA__</h1>
+        <p class="sub">Bật HÀNG hoặc TRỐNG cho từng vị trí</p>
     </div>
     <div class="header-badges">
         <div class="badge-live">
             <span class="dot"></span>
-            <span>Phát 205 ô sang Logic Service (Cổng 8000) mỗi 1s</span>
+            <span>Phát trạng thái mỗi 1s sang Logic Service</span>
         </div>
     </div>
 </header>
 
 <div class="layout-grid">
-    <!-- CỘT TRÁI: 205 VỊ TRÍ -->
+    <!-- CỘT TRÁI: DANH SÁCH VỊ TRÍ -->
     <div>
         <div class="controls">
             <div class="search-box">
-                <input type="text" id="searchInput" placeholder="🔍 Tìm mã ô (VD: 10001762, 10001546)..." onkeyup="renderPoints()">
+                <input type="text" id="searchInput" placeholder="Tìm mã ô..." onkeyup="renderPoints()">
             </div>
             <button class="btn active" onclick="setFilter('all', this)">Tất Cả (<span id="count-all">0</span>)</button>
-            <button class="btn" onclick="setFilter('source', this)">Ô Nguồn (110)</button>
-            <button class="btn" onclick="setFilter('dest', this)">Ô Đích (95)</button>
+            <button class="btn" onclick="setFilter('source', this)">Ô Nguồn (<span id="count-source">0</span>)</button>
+            <button class="btn" onclick="setFilter('dest', this)">Ô Đích (<span id="count-dest">0</span>)</button>
             <button class="btn" onclick="setFilter('hang', this)">🔴 Đang Có Hàng (<span id="count-hang">0</span>)</button>
             <button class="btn" style="margin-left: auto;" onclick="resetAll()">🔄 Đặt Tất Cả Về TRỐNG</button>
         </div>
@@ -210,6 +214,9 @@ async def serve_dashboard():
 
     function updateCounts() {
         document.getElementById('count-all').innerText = points.length;
+        const sourceCount = points.filter(p => p.is_source).length;
+        document.getElementById('count-source').innerText = sourceCount;
+        document.getElementById('count-dest').innerText = points.length - sourceCount;
         const hangCount = points.filter(p => p.label === 'hang').length;
         document.getElementById('count-hang').innerText = hangCount;
     }
@@ -271,7 +278,7 @@ async def serve_dashboard():
             return `
                 <div class="log-item">
                     <span class="log-time">[${l.time}]</span> 
-                    Gửi 205 ô: <span class="${l.hang_count > 0 ? 'log-hang' : ''}">[${l.hang_count} ô HÀNG: ${l.hang_list.join(', ') || 'Không có'}]</span><br>
+                    Ô có hàng: <span class="${l.hang_count > 0 ? 'log-hang' : ''}">[${l.hang_count}: ${l.hang_list.join(', ') || 'Không có'}]</span><br>
                     ➔ Phản hồi Logic Service: <span class="${isOk ? 'log-ok' : 'log-err'}">${l.status_code} (${l.response_text})</span>
                 </div>
             `;
@@ -288,7 +295,7 @@ async def serve_dashboard():
     }
 
     async function resetAll() {
-        if (!confirm('Đặt tất cả 205 ô về trạng thái TRỐNG?')) return;
+        if (!confirm('Đặt tất cả ô về trạng thái TRỐNG?')) return;
         await fetch('/api/set-all', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
@@ -312,7 +319,7 @@ async def serve_dashboard():
 </body>
 </html>
     """
-    return HTMLResponse(content=html_content)
+    return HTMLResponse(content=html_content.replace("__AREA__", GROUP_ID))
 
 @app.get("/api/points")
 async def get_points():
@@ -347,7 +354,7 @@ async def background_ai_broadcaster():
     và lưu lại log phản hồi trả về
     """
     await asyncio.sleep(1)
-    print(f"🚀 Bắt đầu phát tín hiệu 205 ô sang {LOGIC_SERVICE_URL}/ai-data mỗi 1s...")
+    print(f"🚀 Phát {len(simulated_positions)} ô của {GROUP_ID} sang {LOGIC_SERVICE_URL}/ai-data mỗi 1s")
 
     async with httpx.AsyncClient(timeout=3) as client:
         while True:
@@ -393,16 +400,16 @@ async def background_ai_broadcaster():
 
             await asyncio.sleep(1.0)
 
-async def main():
-    load_all_hanam_points()
+async def main(port):
+    load_points()
 
-    config = uvicorn.Config(app, host="0.0.0.0", port=8080, log_level="warning")
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_level="warning")
     server = uvicorn.Server(config)
 
     print("\n" + "="*75)
-    print("🎉 BỘ GIẢ LẬP TÍN HIỆU CAMERA AI (205 VỊ TRÍ) ĐÃ SẴN SÀNG!")
-    print("👉 Mở trình duyệt để bật/tắt HÀNG hoặc TRỐNG: http://localhost:8080")
-    print("👉 Dữ liệu tự động phát sang logic_service (Cổng 8000)")
+    print(f"🎉 BỘ GIẢ LẬP CAMERA AI — {GROUP_ID}")
+    print(f"👉 Mở trình duyệt để bật/tắt HÀNG hoặc TRỐNG: http://localhost:{port}")
+    print(f"👉 Dữ liệu tự động phát sang {LOGIC_SERVICE_URL}/ai-data")
     print("="*75 + "\n")
 
     await asyncio.gather(
@@ -411,4 +418,11 @@ async def main():
     )
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description="Giả lập tín hiệu Camera AI theo area")
+    parser.add_argument("--area", choices=AREA_PORTS, default="HaNam")
+    parser.add_argument("--port", type=int, help="Cổng giao diện. Mặc định HaNam 8080, MS2 8081, MSWE 8082.")
+    parser.add_argument("--logic-url", default=LOGIC_SERVICE_URL)
+    args = parser.parse_args()
+    GROUP_ID = args.area
+    LOGIC_SERVICE_URL = args.logic_url.rstrip("/")
+    asyncio.run(main(args.port if args.port is not None else AREA_PORTS[GROUP_ID]))
