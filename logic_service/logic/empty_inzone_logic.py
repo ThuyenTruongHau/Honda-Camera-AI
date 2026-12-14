@@ -50,13 +50,24 @@ def select_xt(groups, waiting):
 
         robots = robot_service.robots_by_group.get(group_id, {})
         now = time.monotonic()
+        robot_checks = [
+            (
+                device_code,
+                robot,
+                robot.get("devicePostionRec"),
+                is_in_zone(robot.get("devicePostionRec"), scenario["zone_checking"]),
+            )
+            for device_code, robot in robots.items()
+        ]
         logger.info("XT SCAN scenario=%s queue_seconds=%s amr_area=%s", group_key, {
             source: round(now - first_seen, 1)
             for source, first_seen in waiting[group_key].items() if source in available[group_key]
-        }, list(robots))
-        for device_code, robot in robots.items():
-            coordinates = robot.get("devicePostionRec")
-            if not is_in_zone(coordinates, scenario["zone_checking"]):
+        }, [
+            f"{device_code}:({coordinates},{robot.get('state')},in={in_zone})"
+            for device_code, robot, coordinates, in_zone in robot_checks
+        ])
+        for device_code, robot, coordinates, in_zone in robot_checks:
+            if not in_zone:
                 continue
 
             logger.info("XT IN_ZONE scenario=%s amr=%s xy=%s state=%s order=%s",
