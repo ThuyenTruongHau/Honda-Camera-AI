@@ -2,6 +2,7 @@ from typing import Dict, Any, List, Optional
 import os
 import json
 import time
+from pathlib import Path
 from shared.logger import get_logger
 from fastapi import APIRouter, Request, Body, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -10,6 +11,7 @@ from services.Task_manager import task_service
 
 logger = get_logger("logic_service")
 router = APIRouter()
+CONFIG_DIR = Path(__file__).resolve().parents[1] / "config"
 
 
 def extract_points(payload: Any) -> List[str]:
@@ -33,7 +35,7 @@ def extract_points(payload: Any) -> List[str]:
                 return [str(p).strip() for p in pts if p is not None and str(p).strip()]
             return [str(pts).strip()] if str(pts).strip() else []
         # Trường hợp dict là dạng {pos_id: ...} (bỏ qua các key cờ điều khiển như clear_task)
-        return [str(k).strip() for k in payload.keys() if k not in ("clear_task",) and str(k).strip()]
+        return [str(k).strip() for k in payload.keys() if k not in ("clear_task", "group_id") and str(k).strip()]
     elif isinstance(payload, (str, int)):
         val = str(payload).strip()
         return [val] if val else []
@@ -47,7 +49,8 @@ async def block_point(payload: Any = Body(...)):
         pts = extract_points(payload)
         if not pts:
             raise HTTPException(status_code=400, detail="Không tìm thấy danh sách điểm cần block")
-        await pos_manager.block_point(pts)
+        group = payload.get("group_id") if isinstance(payload, dict) else None
+        await pos_manager.block_point(pts, group)
         return {
             "status": "success",
             "message": f"Đã khóa thành công {len(pts)} điểm",
@@ -67,7 +70,8 @@ async def unblock_point(payload: Any = Body(...)):
         pts = extract_points(payload)
         if not pts:
             raise HTTPException(status_code=400, detail="Không tìm thấy danh sách điểm cần mở khóa")
-        await pos_manager.un_block_point(pts)
+        group = payload.get("group_id") if isinstance(payload, dict) else None
+        await pos_manager.un_block_point(pts, group)
 
         # Mặc định gỡ đơn kẹt trong tracking_task nếu có chứa ô được mở khóa thủ công
         clear_task = True
@@ -80,7 +84,7 @@ async def unblock_point(payload: Any = Body(...)):
                 pos = tdata.get("position")
                 t_positions = pos if isinstance(pos, list) else [pos]
                 t_positions_str = [str(p).strip() for p in t_positions if p is not None]
-                if any(p in t_positions_str for p in pts):
+                if tdata.get("position_group") == group and any(p in t_positions_str for p in pts):
                     task_service.tracking_task.pop(oid, None)
                     cleared_orders.append(oid)
                     logger.info(f"🧹 [MANUAL UNBLOCK] Gỡ đơn kẹt {oid} khỏi tracking_task do mở khóa ô {pts}")
@@ -120,40 +124,50 @@ async def get_ui_zones():
     return load_ui_zones()
 
 
-def get_hanam_positions_catalog() -> Dict[str, Dict[str, Any]]:
-    """Đọc cấu hình Hà Nam và tổng hợp đầy đủ 205 ô (110 nguồn + 95 đích)."""
-    cfg = pos_manager.data_configs.get("HaNam_config.json")
-    if not cfg:
-        candidates = [
-            os.path.join(os.path.dirname(__file__), "..", "config", "map_config", "HaNam_config.json"),
-            os.path.join("config", "map_config", "HaNam_config.json"),
-        ]
-        for p in candidates:
-            if os.path.exists(p):
-                try:
-                    with open(p, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                        pos_manager.data_configs["HaNam_config.json"] = cfg
-                        break
-                except Exception as e:
-                    logger.error(f"Error loading HaNam_config.json: {e}")
-    if not cfg:
-        cfg = {}
+def get_area_ids():
+    areas = {name.removesuffix("_config.json") for name in pos_manager.data_configs
+             if name.endswith("_config.json")}
+    areas.update(path.stem.removesuffix("_config") for path in (CONFIG_DIR / "map_config").glob("*_config.json"))
+    areas.update(path.stem.removesuffix("_zone") for path in (CONFIG_DIR / "zone_config").glob("*_zone.json"))
+    return sorted(areas)
+
+
+@router.get("/api/areas")
+async def get_areas():
+    return {"areas": get_area_ids()}
+
+
+def get_positions_catalog(group_id) -> Dict[str, Dict[str, Any]]:
+    filename = f"{group_id}_config.json"
+    cfg = pos_manager.data_configs.get(filename)
+    map_path = CONFIG_DIR / "map_config" / filename
+    if cfg is None and map_path.is_file():
+        cfg = json.loads(map_path.read_text(encoding="utf-8-sig"))
+    cfg = dict(cfg or {})
+
+    zone_path = CONFIG_DIR / "zone_config" / f"{group_id}_zone.json"
+    if zone_path.is_file():
+        scenarios = json.loads(zone_path.read_text(encoding="utf-8-sig"))
+        for scenario in scenarios.values():
+            for route in scenario.get("xt_routes", []):
+                cfg.setdefault(str(route["from"]), {
+                    "logic_path": "empty_inzone",
+                    "matching": [route["from"], route["to"]],
+                    "process_code": scenario.get("process_code_inzone", ""),
+                })
 
     catalog = {}
-    # 1. 110 ô nguồn
+    # Gom các ô nguồn trước để ô vừa là nguồn vừa là đích giữ thông tin nguồn.
     for pos_id, info in cfg.items():
         pos_id_str = str(pos_id).strip()
         catalog[pos_id_str] = {
             "pos_id": pos_id_str,
             "is_source": True,
-            "group_id": info.get("group_id", 1),
             "logic_path": info.get("logic_path", "auto"),
             "matching": [str(x).strip() for x in info.get("matching", [])],
             "process_code": info.get("process_code", "")
         }
 
-    # 2. 95 ô đích
     for pos_id, info in cfg.items():
         matching = info.get("matching", [])
         dest_candidates = matching[1:] if len(matching) > 1 else matching
@@ -163,7 +177,6 @@ def get_hanam_positions_catalog() -> Dict[str, Dict[str, Any]]:
                 catalog[dest_str] = {
                     "pos_id": dest_str,
                     "is_source": False,
-                    "group_id": 1,
                     "logic_path": "DESTINATION",
                     "matching": [],
                     "process_code": "Ô Đích / Bãi đệm"
@@ -172,11 +185,18 @@ def get_hanam_positions_catalog() -> Dict[str, Dict[str, Any]]:
     return catalog
 
 
+@router.post("/api/auto-dispatch")
+async def set_auto_dispatch(enabled: bool = Body(...), group_id: str = Body("HaNam")):
+    await pos_manager.set_dispatch_enabled(group_id, enabled)
+    return {"group_id": group_id, "dispatch_enabled": enabled}
+
+
 @router.get("/api/positions")
-async def get_positions():
-    """API trả về trạng thái thời gian thực của toàn bộ 205 ô Hà Nam kèm phân khu UI."""
-    catalog = get_hanam_positions_catalog()
-    ui_zones = load_ui_zones()
+async def get_positions(group_id: str = "HaNam"):
+    if group_id not in get_area_ids():
+        raise HTTPException(status_code=404, detail="Không tìm thấy area")
+    catalog = get_positions_catalog(group_id)
+    ui_zones = load_ui_zones() if group_id == "HaNam" else {}
     now = time.time()
 
     # Xây dựng bảng tra cứu pos_id -> zone
@@ -208,19 +228,25 @@ async def get_positions():
 
     # Lập bản đồ pos_id -> active order_id trong tracking_task
     pos_to_order = {}
+    active_tasks = 0
     for oid, tdata in task_service.tracking_task.items():
+        if tdata.get("position_group") != group_id:
+            continue
+        active_tasks += 1
         pos = tdata.get("position")
         t_positions = pos if isinstance(pos, list) else [pos]
         for p in t_positions:
             if p is not None:
                 pos_to_order[str(p).strip()] = oid
 
+    dispatch_enabled = pos_manager.is_dispatch_enabled(group_id)
     for pos_id_str, item in catalog.items():
-        confirmed_info = pos_manager._position_state.get(pos_id_str, {})
-        confirmed_label = confirmed_info.get("label", "chua_xac_nhan")
+        key = (group_id, pos_id_str)
+        confirmed_info = pos_manager._position_state.get(key, {})
+        confirmed_label = confirmed_info.get("label", "chua_xac_nhan") if dispatch_enabled else "block"
         is_blocked = (confirmed_label == "block")
-        is_failed = (pos_id_str in pos_manager._failed_points)
-        is_dispatching = (pos_id_str in pos_manager._dispatching)
+        is_failed = pos_manager.is_failed(pos_id_str, group_id)
+        is_dispatching = (key in pos_manager._dispatching)
 
         if confirmed_label == "hang":
             hang_count += 1
@@ -231,7 +257,7 @@ async def get_positions():
         if is_failed:
             failed_count += 1
 
-        pending_info = pos_manager._pending_state.get(pos_id_str)
+        pending_info = pos_manager._pending_state.get(key)
         pending_label = pending_info.get("label") if pending_info else None
         pending_elapsed = round(now - pending_info.get("start_ts", now), 1) if pending_info else 0
 
@@ -272,13 +298,15 @@ async def get_positions():
     positions_list.sort(key=lambda x: (0 if x["is_source"] else 1, x["pos_id"]))
 
     return {
+        "group_id": group_id,
+        "dispatch_enabled": dispatch_enabled,
         "summary": {
             "total": len(positions_list),
             "hang": hang_count,
             "trong": trong_count,
             "block": block_count,
             "failed": failed_count,
-            "active_tasks": len(task_service.tracking_task)
+            "active_tasks": active_tasks
         },
         "zones": zone_stats,
         "positions": positions_list
@@ -293,7 +321,7 @@ async def serve_control_ui():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quản Lý Block/Unblock - Hà Nam</title>
+  <title>Quản lý ô theo area</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -393,6 +421,9 @@ async def serve_control_ui():
       white-space: nowrap;
     }
     .btn-unblock-all:hover { background: #dc2626; color: #fff; }
+
+    #autoDispatchButton[aria-pressed="true"] { background: #166534; }
+    #autoDispatchButton:disabled { opacity: .55; cursor: default; }
 
     /* Zone Section Container */
     #zonesContainer {
@@ -577,8 +608,9 @@ async def serve_control_ui():
 
   <!-- Top 1-row bar -->
   <div class="topbar">
+    <label>Area <select id="areaSelect" aria-label="Area"></select></label>
     <div class="stats">
-      <span>Tổng: <b id="sTotal">205</b></span>
+      <span>Tổng: <b id="sTotal">0</b></span>
       <span class="stat-hang">H: <b id="sHang">0</b></span>
       <span class="stat-trong">T: <b id="sTrong">0</b></span>
       <span class="stat-block">B: <b id="sBlock">0</b></span>
@@ -586,13 +618,15 @@ async def serve_control_ui():
     </div>
 
     <div class="filters" id="filterBar">
-      <button class="btn-filter active" data-filter="all" onclick="setFilter('all')">Tất cả (205)</button>
+      <button class="btn-filter active" data-filter="all" onclick="setFilter('all')">Tất cả</button>
       <button class="btn-filter alert-filter" data-filter="alert" onclick="setFilter('alert')">⚠️ Block/Lỗi</button>
       <button class="btn-filter" data-filter="hang" onclick="setFilter('hang')">📦 Có hàng</button>
     </div>
 
     <div class="search-box">
       <input type="text" id="searchInput" placeholder="🔍 Tìm mã ô...">
+      <button id="autoDispatchButton" class="btn-unblock-all" aria-pressed="false"
+              onclick="toggleAutoDispatch()" disabled>Đang tải trạng thái cấp hàng</button>
       <button class="btn-unblock-all" onclick="unlockAll()">Mở hết Block/Lỗi</button>
     </div>
   </div>
@@ -608,6 +642,79 @@ async def serve_control_ui():
     let searchQuery = '';
     let isFetching = false;
     let initialFilterButtonsBuilt = false;
+    let autoDispatchEnabled;
+    let savingAutoDispatch = false;
+    let autoDispatchRevision = 0;
+    let currentArea = 'HaNam';
+    let areaRevision = 0;
+
+    function changeArea(groupId) {
+      currentArea = groupId;
+      areaRevision++;
+      isFetching = false;
+      rawPositions = [];
+      zonesConfig = {};
+      initialFilterButtonsBuilt = false;
+      autoDispatchEnabled = undefined;
+      const button = document.getElementById('autoDispatchButton');
+      button.disabled = true;
+      button.textContent = 'Đang tải trạng thái cấp hàng';
+      document.querySelectorAll('#filterBar .zone-filter').forEach(button => button.remove());
+      for (const id of ['sTotal', 'sHang', 'sTrong', 'sBlock', 'sFailed']) {
+        document.getElementById(id).textContent = '0';
+      }
+      setFilter('all');
+      fetchData();
+    }
+
+    async function loadAreas() {
+      const res = await fetch('/api/areas');
+      if (!res.ok) throw new Error();
+      const {areas} = await res.json();
+      if (!areas.length) {
+        showToast('Chưa có area trong cấu hình');
+        return;
+      }
+      const select = document.getElementById('areaSelect');
+      select.replaceChildren(...areas.map(area => new Option(area, area)));
+      select.value = areas.includes(currentArea) ? currentArea : areas[0];
+      changeArea(select.value);
+    }
+
+    document.getElementById('areaSelect').addEventListener('change', (event) => changeArea(event.target.value));
+
+    function showAutoDispatch(enabled) {
+      autoDispatchEnabled = enabled;
+      const button = document.getElementById('autoDispatchButton');
+      button.textContent = enabled ? 'Dừng cấp hàng tự động' : 'Bật lại cấp hàng tự động';
+      button.setAttribute('aria-pressed', String(!enabled));
+      button.disabled = savingAutoDispatch;
+    }
+
+    async function toggleAutoDispatch() {
+      if (savingAutoDispatch || autoDispatchEnabled === undefined) return;
+      savingAutoDispatch = true;
+      autoDispatchRevision++;
+      const areaAtRequest = areaRevision;
+      const button = document.getElementById('autoDispatchButton');
+      button.disabled = true;
+      try {
+        const res = await fetch('/api/auto-dispatch', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({group_id: currentArea, enabled: !autoDispatchEnabled})
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (areaAtRequest === areaRevision) showAutoDispatch(data.dispatch_enabled);
+      } catch {
+        showToast('Không đổi được trạng thái cấp hàng');
+      } finally {
+        savingAutoDispatch = false;
+        button.disabled = autoDispatchEnabled === undefined;
+        if (areaAtRequest !== areaRevision) fetchData();
+      }
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -634,7 +741,7 @@ async def serve_control_ui():
         const res = await fetch('/block_point', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(id)
+          body: JSON.stringify({point: id, group_id: currentArea})
         });
         if (res.ok) {
           showToast(`Đã Block ${id}`);
@@ -648,7 +755,7 @@ async def serve_control_ui():
         const res = await fetch('/unblock_point', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({points: [id], clear_task: true})
+          body: JSON.stringify({points: [id], clear_task: true, group_id: currentArea})
         });
         if (res.ok) {
           showToast(`Đã Mở ${id}`);
@@ -662,11 +769,12 @@ async def serve_control_ui():
       if (!ids.length) { showToast('Không có ô nào bị Block/Lỗi'); return; }
       if (!confirm(`Mở khóa ${ids.length} ô?`)) return;
       try {
-        await fetch('/unblock_point', {
+        const res = await fetch('/unblock_point', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({points: ids, clear_task: true})
+          body: JSON.stringify({points: ids, clear_task: true, group_id: currentArea})
         });
+        if (!res.ok) throw new Error('Không mở được các ô đã chọn');
         showToast(`Đã mở ${ids.length} ô`);
         fetchData();
       } catch (e) { showToast(`Lỗi: ${e.message}`); }
@@ -678,7 +786,7 @@ async def serve_control_ui():
       
       for (const [zkey, zdata] of Object.entries(zones)) {
         const btn = document.createElement('button');
-        btn.className = 'btn-filter';
+        btn.className = 'btn-filter zone-filter';
         btn.setAttribute('data-filter', zkey);
         btn.textContent = `${zkey} (${zdata.total})`;
         btn.onclick = () => setFilter(zkey);
@@ -690,10 +798,16 @@ async def serve_control_ui():
     async function fetchData() {
       if (isFetching) return;
       isFetching = true;
+      const revision = autoDispatchRevision;
+      const areaAtRequest = areaRevision;
       try {
-        const res = await fetch('/api/positions');
+        const res = await fetch(`/api/positions?group_id=${encodeURIComponent(currentArea)}`);
         if (!res.ok) return;
         const data = await res.json();
+        if (areaAtRequest !== areaRevision) return;
+        if (!savingAutoDispatch && revision === autoDispatchRevision) {
+          showAutoDispatch(data.dispatch_enabled);
+        }
         
         const s = data.summary || {};
         document.getElementById('sTotal').textContent = s.total || 0;
@@ -707,8 +821,10 @@ async def serve_control_ui():
 
         buildFilterButtons(zonesConfig);
         render();
+      } catch {
+        if (areaAtRequest === areaRevision) showToast('Không tải được trạng thái ô');
       } finally {
-        isFetching = false;
+        if (areaAtRequest === areaRevision) isFetching = false;
       }
     }
 
@@ -823,7 +939,7 @@ async def serve_control_ui():
       container.innerHTML = html;
     }
 
-    fetchData();
+    loadAreas().catch(() => showToast('Không tải được danh sách area'));
     setInterval(fetchData, 1000);
   </script>
 </body>

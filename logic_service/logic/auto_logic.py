@@ -24,7 +24,7 @@ MAX_RETRIES = 3
 RCS_HEADERS = {"Accept-Language": "en-US"}
 
 
-async def process_auto(data: dict) -> None:
+async def process_auto(data: dict, group_id) -> None:
     """
     Kịch bản tự động chuyển đơn 2 điểm A -> B cho Honda Hà Nam.
     Được POS_manager gọi khi ô nguồn A có 'hang' đủ time_recognition.
@@ -36,7 +36,7 @@ async def process_auto(data: dict) -> None:
     source, dest = matching[0], matching[1]
 
     # 1. Kiểm tra ô đích có đang trống hay không
-    states = await pos_manager.get_state([dest])
+    states = await pos_manager.get_state([dest], group_id)
     if not states or states[0] != "trong":
         return
 
@@ -56,13 +56,12 @@ async def process_auto(data: dict) -> None:
         "taskOrderDetail": [{"taskPath": f"{source},{dest}"}]
     }
 
-    # 4. Ghi tracking, gửi sang RCS và khóa cả 2 điểm
-    await task_service.track_for_task(order_id, {"position": [source, dest]})
-
     logger.info(f"📤 [auto_logic] Gửi lệnh RCS: {ics_url}/ics/taskOrder/addTask | Payload: {json.dumps(payload)}")
     res_json = None
     last_error = None
     for attempt in range(1, MAX_RETRIES + 1):
+        started_at = time.monotonic()
+        logger.info("PT auto(2 đầu có camera) SEND_START order=%s attempt=%s", order_id, attempt)
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 res = await client.post(
@@ -72,30 +71,38 @@ async def process_auto(data: dict) -> None:
                 )
                 res.raise_for_status()
                 res_json = res.json()
+            logger.info("PT auto SEND_END order=%s attempt=%s elapsed_ms=%.0f response=%s",
+                        order_id, attempt, (time.monotonic() - started_at) * 1000, res_json)
             break
         except Exception as e:
+            logger.warning("PT auto SEND_END order=%s attempt=%s elapsed_ms=%.0f error=%s",
+                           order_id, attempt, (time.monotonic() - started_at) * 1000, e)
             last_error = e
             logger.warning(f"⚠️ [auto_logic] Lần {attempt}/3 gửi RCS thất bại cho {source}: {e}")
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(1)
 
     if res_json is None:
-        logger.error(f"❌ [auto_logic] Gọi RCS thất bại cho {source} -> {dest}: {last_error}. Rollback tracking.")
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        logger.error(f"❌ [auto_logic] Gọi RCS thất bại cho {source} -> {dest}: {last_error}.")
+        await pos_manager.mark_failed(source, group_id)
         return
 
     logger.info(f"📥 [auto_logic] RCS phản hồi: {res_json}")
 
-    if str(res_json.get("code")) != "1000":
+    if str(res_json.get("code")) not in ("1000", "2106"):
         logger.error(
             f"❌ [auto_logic] RCS từ chối lệnh {order_id} cho {source}: "
             f"code={res_json.get('code')} desc={res_json.get('desc')} | body={res_json}"
         )
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        await pos_manager.mark_failed(source, group_id)
         return
 
     # RCS nhận lệnh thành công -> Khóa cả ô lấy và ô trả hàng
-    await pos_manager.block_point([source, dest])
+    locked_points = [source, dest]
+    await pos_manager.block_point(locked_points, group_id)
+    await task_service.track_for_task(order_id, {
+        "position": locked_points,
+        "position_group": group_id,
+        "target_point": dest,
+    })
     logger.info(f"[auto_logic] Đã điều xe {source} -> {dest} (Order: {order_id}, Code: {model_code})")

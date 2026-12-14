@@ -1,0 +1,354 @@
+{
+  "40009110": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009110",
+      "40009325"
+    ]
+  },
+  "40009111": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009111",
+      "40009451"
+    ]
+  },
+  "40009109": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009109",
+      "40009328"
+    ]
+  },
+  "40009105": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009105",
+      "40009763"
+    ]
+  },
+  "40009107": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009107",
+      "40009471"
+    ]
+  },
+  "40009106": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009106",
+      "40009481"
+    ]
+  },
+  "40009096": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009096",
+      "40009604"
+    ]
+  },
+  "40009098": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009098",
+      "40009461"
+    ]
+  },
+  "40009099": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009099",
+      "40009454"
+    ]
+  },
+  "40009103": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009103",
+      "40009452"
+    ]
+  },
+  "40009165": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009165",
+      "40009781"
+    ]
+  },
+  "40009108": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009108",
+      "40009772"
+    ]
+  },
+  "40009128": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009128",
+      "40009416"
+    ]
+  },
+  "40009156": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009156",
+      "40009379"
+    ]
+  },
+  "40009144": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009144",
+      "40009339"
+    ]
+  },
+  "40009147": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009147",
+      "40009375"
+    ]
+  },
+  "40009153": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009153",
+      "40009374"
+    ]
+  },
+  "40009112": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009112",
+      "40009359"
+    ]
+  },
+  "40009113": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009113",
+      "40009424"
+    ]
+  },
+  "40009119": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009119",
+      "40009425"
+    ]
+  },
+  "40009173": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009173",
+      "40009364"
+    ]
+  },
+  "40009101": {
+    "logic_path": "auto",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40009101",
+      "40009602"
+    ]
+  },
+  "40008625": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008625",
+      "40008621"
+    ]
+  },
+  "40008626": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008626",
+      "40008658"
+    ]
+  },
+  "40008627": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008627",
+      "40008622"
+    ]
+  },
+  "40008628": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008628",
+      "40008620"
+    ]
+  },
+  "40008629": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008629",
+      "40008656"
+    ]
+  },
+  "40008630": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008630",
+      "40008617"
+    ]
+  },
+  "40008631": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008631",
+      "40008615"
+    ]
+  },
+  "40008669": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008669",
+      "40008613"
+    ]
+  },
+  "40008666": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008666",
+      "40008652"
+    ]
+  },
+  "40008667": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008667",
+      "40008611"
+    ]
+  },
+  "40008663": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008663",
+      "40005979"
+    ]
+  },
+  "40008664": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40008664",
+      "40005975"
+    ]
+  },
+  "40005625": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005625",
+      "40005642"
+    ]
+  },
+  "40005634": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005634",
+      "40005641"
+    ]
+  },
+  "40005633": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005633",
+      "40005645"
+    ]
+  },
+  "40005632": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005632",
+      "40005969"
+    ]
+  },
+  "40005631": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005631",
+      "40005967"
+    ]
+  },
+  "40005630": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005630",
+      "40005964"
+    ]
+  },
+  "40005639": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005639",
+      "40005643"
+    ]
+  },
+  "40005638": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005638",
+      "40005644"
+    ]
+  },
+  "40005637": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005637",
+      "40005847"
+    ]
+  },
+  "40005635": {
+    "logic_path": "empty_one_place",
+    "process_code": "Cap_PT_cong",
+    "matching": [
+      "40005635",
+      "40005846"
+    ]
+  }
+}

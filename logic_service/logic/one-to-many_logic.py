@@ -4,10 +4,10 @@ Module kịch bản điều khiển tự động 1 nguồn nhiều đích dự p
 Nguyên tắc:
 1. Đọc process_code động từ file config JSON (ví dụ SingleGroupAF).
 2. matching[0] là ô nguồn; matching[1:] là danh sách ô đích theo thứ tự xoay vòng.
-3. Gửi toàn bộ mảng ứng viên sang pos_manager.get_state(candidates) để quét RAM 1 lần cực nhanh.
+3. Gửi toàn bộ mảng ứng viên sang pos_manager.get_state(candidates, group_id) để quét RAM 1 lần cực nhanh.
 4. Cơ chế Xoay Vòng (Round-Robin): Lần 1 cấp ô 1, lần 2 cấp ô 2, lần 3 cấp ô 3... Nếu ô đến lượt bận thì tự động nhảy sang ô trống tiếp theo trong vòng tròn.
-5. Chỉ khóa đúng ô nguồn (source) để chống spam, tuyệt đối KHÔNG khóa ô đích (dest).
-6. Sinh Order ID tiền tố O- để Task_manager mở khóa ngay khi robot bốc hàng xong (subTaskSeq=2, subTaskStatus=2).
+5. Khóa nguồn và đích đã chọn sau khi RCS chấp nhận lệnh.
+6. Task_manager nhả nguồn theo tiến độ và nhả đích khi lệnh O- kết thúc.
 """
 
 from shared.logger import get_logger
@@ -29,7 +29,7 @@ RCS_HEADERS = {"Accept-Language": "en-US"}
 _last_dest_index = {}
 
 
-async def process_auto(data: dict) -> None:
+async def process_auto(data: dict, group_id) -> None:
     """
     Kịch bản tự động chuyển hàng 1 nguồn -> xoay vòng các đích dự phòng (Honda Hà Nam).
     Được POS_manager gọi khi ô nguồn A có 'hang' đủ time_recognition.
@@ -43,7 +43,7 @@ async def process_auto(data: dict) -> None:
     n = len(candidates)
 
     # 1. Quét RAM đồng thời trạng thái của toàn bộ danh sách ô đích (cực nhanh)
-    states = await pos_manager.get_state(candidates)
+    states = await pos_manager.get_state(candidates, group_id)
     if not states:
         return
 
@@ -80,14 +80,12 @@ async def process_auto(data: dict) -> None:
         "taskOrderDetail": [{"taskPath": f"{source},{selected_dest}"}]
     }
 
-    # 5. Ghi tracking và gửi sang RCS (CHỈ KHÓA Ô NGUỒN)
-    # Ghi tracking chỉ riêng điểm source
-    await task_service.track_for_task(order_id, {"position": source})
-
     logger.info(f"📤 [one-to-many] Gửi lệnh RCS: {ics_url}/ics/taskOrder/addTask | Payload: {json.dumps(payload)}")
     res_json = None
     last_error = None
     for attempt in range(1, MAX_RETRIES + 1):
+        started_at = time.monotonic()
+        logger.info("PT one-to-many SEND_START order=%s attempt=%s", order_id, attempt)
         try:
             async with httpx.AsyncClient(timeout=5) as client:
                 res = await client.post(
@@ -97,32 +95,41 @@ async def process_auto(data: dict) -> None:
                 )
                 res.raise_for_status()
                 res_json = res.json()
+            logger.info("PT one-to-many SEND_END order=%s attempt=%s elapsed_ms=%.0f response=%s",
+                        order_id, attempt, (time.monotonic() - started_at) * 1000, res_json)
             break
         except Exception as e:
+            logger.warning("PT one-to-many SEND_END order=%s attempt=%s elapsed_ms=%.0f error=%s",
+                           order_id, attempt, (time.monotonic() - started_at) * 1000, e)
             last_error = e
             logger.warning(f"⚠️ [one-to-many] Lần {attempt}/3 gửi RCS thất bại cho {source}: {e}")
             if attempt < MAX_RETRIES:
                 await asyncio.sleep(1)
 
     if res_json is None:
-        logger.error(f"❌ [one-to-many] Gọi RCS thất bại cho {source} -> {selected_dest}: {last_error}. Rollback tracking.")
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        logger.error(
+            f"[one-to-many] Gửi RCS thất bại cho {source} -> {selected_dest}: {last_error}."
+        )
+        await pos_manager.mark_failed(source, group_id)
         return
 
     logger.info(f"📥 [one-to-many] RCS phản hồi: {res_json}")
 
-    if str(res_json.get("code")) != "1000":
+    if str(res_json.get("code")) not in ("1000", "2106"):
         logger.error(
             f"❌ [one-to-many] RCS từ chối lệnh {order_id} cho {source}: "
             f"code={res_json.get('code')} desc={res_json.get('desc')} | body={res_json}"
         )
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        await pos_manager.mark_failed(source, group_id)
         return
 
-    # RCS nhận lệnh thành công -> CHỈ KHÓA Ô NGUỒN, KHÔNG KHÓA Ô ĐÍCH
-    await pos_manager.block_point(source)
+    locked_points = [source, selected_dest]
+    await pos_manager.block_point(locked_points, group_id)
+    await task_service.track_for_task(order_id, {
+        "position": locked_points,
+        "position_group": group_id,
+        "target_point": selected_dest,
+    })
 
     # CẬP NHẬT CON TRỎ XOAY VÒNG SANG Ô KẾ TIẾP CHO LẦN SAU
     _last_dest_index[source] = (selected_idx + 1) % n

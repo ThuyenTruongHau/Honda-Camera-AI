@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Dict, List
 import os
 import json
+from time import monotonic
 
 logger = get_logger("logic_service")
 
@@ -15,6 +16,14 @@ class RobotService:
         self.robot_in_zones: Dict[str, List[str]] = {}
         self.zone_configs = {}
         self.robot_configs = {}
+        self.robots_by_group = {}
+
+    def update_snapshot(self, group_id, reports):
+        received_at = monotonic()
+        self.robots_by_group[group_id] = {
+            report["deviceCode"]: {**report, "received_at": received_at}
+            for report in reports
+        }
 
     def load_zone_configs(self):
         config_dir = "config/zone_config"

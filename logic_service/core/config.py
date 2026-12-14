@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     ics_host: str = "192.168.50.39"
 
     # Service
-    time_recognition: int = 5
+    time_recognition: int = 30
 
     class Config:
         env_file = ".env"

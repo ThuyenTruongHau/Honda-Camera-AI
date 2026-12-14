@@ -24,7 +24,7 @@ MAX_RETRIES = 3
 RCS_HEADERS = {"Accept-Language": "en-US"}
 
 
-async def process_auto(data: dict) -> None:
+async def process_auto(data: dict, group_id) -> None:
     """
     Kịch bản tự động trả kệ rỗng / xả vỏ cho Honda Hà Nam.
     Được POS_manager gọi khi ô nguồn A có 'hang' (hoặc vỏ) đủ time_recognition.
@@ -53,10 +53,6 @@ async def process_auto(data: dict) -> None:
         "taskOrderDetail": [{"taskPath": task_path}]
     }
 
-    # 3. Ghi tracking và gửi sang RCS (CHỈ KHÓA Ô NGUỒN)
-    # Ghi tracking chỉ riêng điểm source
-    await task_service.track_for_task(order_id, {"position": source})
-
     logger.info(f"📤 [empty_one_place] Gửi lệnh RCS: {ics_url}/ics/taskOrder/addTask | Payload: {json.dumps(payload)}")
     res_json = None
     last_error = None
@@ -78,24 +74,23 @@ async def process_auto(data: dict) -> None:
                 await asyncio.sleep(1)
 
     if res_json is None:
-        logger.error(f"❌ [empty_one_place] Gọi RCS thất bại cho ô {source}: {last_error}. Rollback tracking.")
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        logger.error(f"❌ [empty_one_place] Gọi RCS thất bại cho ô {source}: {last_error}.")
+        await pos_manager.mark_failed(source, group_id)
         return
 
     logger.info(f"📥 [empty_one_place] RCS phản hồi: {res_json}")
 
-    if str(res_json.get("code")) != "1000":
+    if str(res_json.get("code")) not in ("1000", "2106"):
         logger.error(
             f"❌ [empty_one_place] RCS từ chối lệnh {order_id} cho {source}: "
             f"code={res_json.get('code')} desc={res_json.get('desc')} | body={res_json}"
         )
-        task_service.tracking_task.pop(order_id, None)
-        await pos_manager.mark_failed(source)
+        await pos_manager.mark_failed(source, group_id)
         return
 
     # RCS nhận lệnh thành công -> CHỈ KHÓA Ô NGUỒN, KHÔNG KHÓA Ô ĐÍCH (bãi chung)
-    await pos_manager.block_point(source)
+    await pos_manager.block_point(source, group_id)
+    await task_service.track_for_task(order_id, {"position": source, "position_group": group_id})
     logger.info(
         f"[empty_one_place] Đã điều xe trả vỏ {source} -> {dest} "
         f"(Order: {order_id}, Code: {model_code})"
