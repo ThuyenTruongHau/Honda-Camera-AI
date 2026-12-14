@@ -138,7 +138,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.1.106:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HN",
       "roi": [
         {
           "name": "10001050",

@@ -6,24 +6,279 @@
   },
   "cameras": [
     {
-      "camera_id": "cam-hn-01",
-      "camera_name": "HN example",
-      "camera_path": "rtsp://camera-hn.example/stream",
+      "camera_id": "CAM-192-168-1-102-554-102",
+      "camera_name": "cam02",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
       "inference_group_id": "HN",
-      "group_id": "AF",
-      "roi": [{ "name": "10000101", "x1": 10, "y1": 20, "x2": 100, "y2": 120 }]
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10000060", "x1": 163, "y1": 156, "x2": 242, "y2": 222 },
+        { "name": "10000059", "x1": 491, "y1": 139, "x2": 564, "y2": 219 }
+      ]
     },
     {
-      "camera_id": "cam-hnae-01",
-      "camera_name": "HNAE example",
-      "camera_path": "rtsp://camera-hnae.example/stream",
+      "camera_id": "CAM-192-168-1-104-554-102",
+      "camera_name": "cam04",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/104",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "HNAE",
-      "group_id": "BF",
-      "roi": [{ "name": "10000201", "x1": 10, "y1": 20, "x2": 100, "y2": 120 }]
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [{ "name": "10002235", "x1": 268, "y1": 274, "x2": 348, "y2": 336 }]
+    },
+    {
+      "camera_id": "CAM-192-168-1-105-554-102",
+      "camera_name": "cam05",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/105",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10001057", "x1": 175, "y1": 93, "x2": 254, "y2": 155 },
+        { "name": "10001056", "x1": 171, "y1": 162, "x2": 255, "y2": 236 },
+        { "name": "10001055", "x1": 164, "y1": 233, "x2": 253, "y2": 308 },
+        { "name": "10001054", "x1": 160, "y1": 312, "x2": 249, "y2": 381 },
+        { "name": "10002015", "x1": 421, "y1": 154, "x2": 475, "y2": 199 },
+        { "name": "10002016", "x1": 423, "y1": 87, "x2": 478, "y2": 138 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-106-554-102",
+      "camera_name": "cam06",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/106",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10001050", "x1": 403, "y1": 77, "x2": 490, "y2": 142 },
+        { "name": "10001051", "x1": 405, "y1": 158, "x2": 491, "y2": 229 },
+        { "name": "10001052", "x1": 402, "y1": 245, "x2": 490, "y2": 317 },
+        { "name": "10001053", "x1": 399, "y1": 326, "x2": 498, "y2": 398 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-110-554-102",
+      "camera_name": "cam10",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/110",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10000759", "x1": 89, "y1": 158, "x2": 197, "y2": 306 },
+        { "name": "10000760", "x1": 217, "y1": 154, "x2": 353, "y2": 302 },
+        { "name": "10000761", "x1": 356, "y1": 139, "x2": 467, "y2": 290 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-111-554-102",
+      "camera_name": "cam11",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/111",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10000396", "x1": 157, "y1": 154, "x2": 256, "y2": 259 },
+        { "name": "10000394", "x1": 367, "y1": 195, "x2": 478, "y2": 250 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-112-554-102",
+      "camera_name": "cam12",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/112",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10000391", "x1": 25, "y1": 234, "x2": 132, "y2": 319 },
+        { "name": "10000388", "x1": 145, "y1": 244, "x2": 253, "y2": 319 },
+        { "name": "10000385", "x1": 258, "y1": 235, "x2": 379, "y2": 311 },
+        { "name": "10000382", "x1": 376, "y1": 228, "x2": 500, "y2": 306 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-113-554-102",
+      "camera_name": "cam13",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/113",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [{ "name": "10001287", "x1": 253, "y1": 185, "x2": 387, "y2": 327 }]
+    },
+    {
+      "camera_id": "CAM-192-168-1-114-554-102",
+      "camera_name": "cam14",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/114",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10000379", "x1": 68, "y1": 205, "x2": 156, "y2": 354 },
+        { "name": "10000376", "x1": 163, "y1": 199, "x2": 285, "y2": 363 },
+        { "name": "10000373", "x1": 306, "y1": 200, "x2": 421, "y2": 360 },
+        { "name": "10000370", "x1": 426, "y1": 209, "x2": 521, "y2": 352 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-117-554-102",
+      "camera_name": "cam17",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/117",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10001299", "x1": 92, "y1": 356, "x2": 212, "y2": 446 },
+        { "name": "10001295", "x1": 494, "y1": 291, "x2": 582, "y2": 334 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-118-554-102",
+      "camera_name": "cam18",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/118",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE5",
+      "roi": [
+        { "name": "10001495", "x1": 420, "y1": 98, "x2": 544, "y2": 235 },
+        { "name": "10001498", "x1": 92, "y1": 111, "x2": 179, "y2": 183 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-107-554-102",
+      "camera_name": "cam07",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/107",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10000037", "x1": 151, "y1": 258, "x2": 209, "y2": 369 },
+        { "name": "10000038", "x1": 217, "y1": 268, "x2": 265, "y2": 381 },
+        { "name": "10000039", "x1": 276, "y1": 278, "x2": 322, "y2": 388 },
+        { "name": "10000040", "x1": 326, "y1": 282, "x2": 377, "y2": 397 },
+        { "name": "10000041", "x1": 381, "y1": 290, "x2": 437, "y2": 403 },
+        { "name": "10000042", "x1": 434, "y1": 298, "x2": 489, "y2": 406 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-119-554-102",
+      "camera_name": "cam19",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/119",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10000266", "x1": 400, "y1": 218, "x2": 491, "y2": 257 },
+        { "name": "10000757", "x1": 157, "y1": 208, "x2": 191, "y2": 293 },
+        { "name": "10000758", "x1": 235, "y1": 270, "x2": 297, "y2": 390 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-120-554-102",
+      "camera_name": "cam20",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/120",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [{ "name": "10000267", "x1": 366, "y1": 274, "x2": 466, "y2": 360 }]
+    },
+    {
+      "camera_id": "CAM-192-168-1-121-554-102",
+      "camera_name": "cam21",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/121",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10000276", "x1": 231, "y1": 210, "x2": 321, "y2": 428 },
+        { "name": "10000274", "x1": 165, "y1": 310, "x2": 213, "y2": 382 },
+        { "name": "10000278", "x1": 321, "y1": 257, "x2": 381, "y2": 382 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-122-554-102",
+      "camera_name": "cam22",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/122",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10000268", "x1": 184, "y1": 153, "x2": 333, "y2": 262 },
+        { "name": "10000272", "x1": 391, "y1": 125, "x2": 454, "y2": 262 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-124-554-102",
+      "camera_name": "cam24",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/124",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10000280", "x1": 221, "y1": 90, "x2": 327, "y2": 292 },
+        { "name": "10000282", "x1": 326, "y1": 88, "x2": 422, "y2": 293 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-127-554-102",
+      "camera_name": "cam27",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/127",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [{ "name": "10000898", "x1": 224, "y1": 271, "x2": 346, "y2": 328 }]
+    },
+    {
+      "camera_id": "CAM-192-168-1-171-554-102",
+      "camera_name": "cam71",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/171",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [{ "name": "10000903", "x1": 147, "y1": 300, "x2": 270, "y2": 396 }]
+    },
+    {
+      "camera_id": "CAM-192-168-1-128-554-102",
+      "camera_name": "cam28",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/128",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10001793", "x1": 279, "y1": 247, "x2": 376, "y2": 307 },
+        { "name": "10001796", "x1": 436, "y1": 259, "x2": 543, "y2": 322 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-1-129-554-102",
+      "camera_name": "cam29",
+      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/129",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "HN",
+      "group_id": "AE6",
+      "roi": [
+        { "name": "10002278", "x1": 73, "y1": 271, "x2": 174, "y2": 330 },
+        { "name": "10002276", "x1": 533, "y1": 228, "x2": 615, "y2": 280 }
+      ]
     }
   ]
 }
