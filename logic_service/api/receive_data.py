@@ -68,8 +68,9 @@ async def receive_robot_snapshot(group_id: str, payload: dict | list[dict]):
         report for report in reports
         if isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip()
     ]
-    if valid_reports or not reports:
-        robot_service.update_snapshot(group_id, valid_reports)
-    get_logger("xt_inzone").info("RCS SNAPSHOT group=%s robots=%s ignored=%s",
+    # Tạm tắt update_snapshot từ push để tránh ghi đè dữ liệu pull
+    # if valid_reports or not reports:
+    #     robot_service.update_snapshot(group_id, valid_reports)
+    get_logger("xt_inzone").info("RCS SNAPSHOT nhận tín hiệu group=%s robots=%s ignored=%s",
                                  group_id, len(valid_reports), len(reports) - len(valid_reports))
     return {"status": "success", "count": len(valid_reports)}

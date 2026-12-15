@@ -1,11 +1,12 @@
 import asyncio
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 import httpx
 
 from core.config import settings
 from services.POS_manager import pos_manager
+from services.Robot_manager import robot_service
 from services.Task_manager import task_service
 from shared.logger import get_logger
 
@@ -105,3 +106,61 @@ async def add_task(payload, *, log=logger):
 
     log.error("Gui RCS that bai order=%s", order_id)
     return False
+
+
+async def fetch_device_info(client: httpx.AsyncClient, area_id: int):
+    url = f"http://{settings.ics_host}:7000/ics/out/device/list/deviceInfo"
+    payload = {"areaId": area_id, "deviceType": 0}
+    response = await client.post(url, json=payload, headers={"Accept-Language": "en-US"})
+    response.raise_for_status()
+    result = response.json()
+    if not isinstance(result, dict) or str(result.get("code")) != "1000" or not isinstance(result.get("data"), list):
+        raise ValueError(f"Unexpected deviceInfo response for areaId={area_id}: {result}")
+    return result["data"]
+
+
+@asynccontextmanager
+async def robot_snapshot_poller():
+    area_map = settings.area_id_by_group
+    if not area_map:
+        yield
+        return
+
+    xt_log = get_logger("xt_inzone")
+    last_counts = {}
+
+    async def _poll_loop(client: httpx.AsyncClient):
+        items = list(area_map.items())
+        while True:
+            results = await asyncio.gather(
+                *(fetch_device_info(client, area_id) for _, area_id in items),
+                return_exceptions=True,
+            )
+            for (group_id, area_id), result in zip(items, results):
+                if isinstance(result, Exception):
+                    xt_log.warning("RCS PULL_ERROR group=%s areaId=%s error=%s", group_id, area_id, result)
+                    continue
+
+                valid_reports = [
+                    report for report in result
+                    if isinstance(report, dict) and isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip()
+                ]
+                ignored = len(result) - len(valid_reports)
+                robot_service.update_snapshot(group_id, valid_reports)
+
+                counts = (len(valid_reports), ignored)
+                if last_counts.get(group_id) != counts:
+                    last_counts[group_id] = counts
+                    xt_log.info("RCS PULL group=%s areaId=%s robots=%s ignored=%s",
+                                group_id, area_id, len(valid_reports), ignored)
+
+            await asyncio.sleep(settings.robot_poll_interval)
+
+    async with httpx.AsyncClient(timeout=2.5) as client:
+        task = asyncio.create_task(_poll_loop(client))
+        try:
+            yield
+        finally:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task

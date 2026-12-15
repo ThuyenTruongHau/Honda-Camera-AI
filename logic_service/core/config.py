@@ -11,13 +11,15 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_debug: bool = True
     app_host: str = "0.0.0.0"
-    app_port: int = 8000
+    app_port: int = 8001
     
     # Logging
     log_level: str = "INFO"
 
     # RCS
     ics_host: str = "192.168.50.39"
+    area_id_by_group: dict[str, int] = {"MSWE": 1, "MS2": 4}
+    robot_poll_interval: float = 1.0
 
     # Service
     time_recognition: int = 30

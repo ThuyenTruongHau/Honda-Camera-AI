@@ -5,6 +5,7 @@ from shared.logger import setup_logger
 from services.POS_manager import pos_manager
 from services.SSE_manager import sse_manager
 from services.Robot_manager import robot_service
+from services.RCS_service import robot_snapshot_poller
 from logic.empty_inzone_logic import empty_inzone_worker
 from core.config import settings
 import sys
@@ -29,7 +30,7 @@ async def lifespan(app: FastAPI):
         raise
 
     try:
-        async with empty_inzone_worker():
+        async with robot_snapshot_poller(), empty_inzone_worker():
             yield
     finally:
         await pos_manager.stop()
