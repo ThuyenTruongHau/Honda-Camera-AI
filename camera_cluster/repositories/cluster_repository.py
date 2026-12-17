@@ -23,11 +23,14 @@ class RamClusterRepository:
     async def get_camera(self, camera_id):
         return copy.deepcopy(self.rows.get(camera_id))
 
-    async def save_camera(self, row):
+    def validate_camera(self, row):
         if set(row) != OWNERSHIP_FIELDS:
             raise ValueError("Camera ownership must contain exactly four fields")
         if not self.epoch_base <= row["assignment_epoch"] < self.epoch_base + EPOCH_STRIDE:
             raise RuntimeError("Camera epoch range exhausted; restart master for a new generation")
+
+    async def save_camera(self, row):
+        self.validate_camera(row)
         self.rows[row["camera_id"]] = copy.deepcopy(row)
 
     async def event(self, event):

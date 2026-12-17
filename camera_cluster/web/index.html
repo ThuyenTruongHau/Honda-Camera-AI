@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cấu hình ROI camera</title>
+  <link rel="stylesheet" href="/roi/assets/editor.css">
+  <script defer src="/roi/assets/editor.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="focus" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M8 8h8v8H8z"/></symbol>
+  <symbol id="cam" viewBox="0 0 24 24"><path d="M2 5h14v14H2zM16 10l6-4v12l-6-4z"/></symbol>
+  <symbol id="searchIcon" viewBox="0 0 24 24"><path d="M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0"/></symbol>
+  <symbol id="refreshIcon" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 7M20 5v6h-6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="pen" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zm10-10 4 4"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
+  <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</svg>
+<header><div class="wrap">
+  <div class="brand"><svg aria-hidden="true"><use href="#focus"/></svg></div>
+  <h1>Cấu hình ROI</h1><span class="divider"></span><span class="sub">Camera Cluster</span>
+  <span id="summary"></span>
+</div></header>
+<main class="wrap">
+  <aside class="panel sidebar">
+    <h2>Camera <span class="count" id="total"></span></h2>
+    <label class="search"><svg aria-hidden="true"><use href="#searchIcon"/></svg><input type="search" id="search" placeholder="Tìm camera..." aria-label="Tìm camera"></label>
+    <nav id="cameras" aria-label="Camera theo nhóm"></nav>
+  </aside>
+  <section class="panel workspace">
+    <div class="bar">
+      <h2 id="title">Chọn camera</h2><span id="group" class="count"></span>
+      <button id="refresh" disabled><svg aria-hidden="true"><use href="#refreshIcon"/></svg>Lấy ảnh mới</button>
+    </div>
+    <div class="stage">
+      <canvas width="640" height="480" id="frame" aria-label="Ảnh camera và các khung ROI"></canvas>
+      <div id="placeholder" role="status">Đang tải cấu hình…</div>
+    </div>
+    <div class="strip"><span>640 × 480 px</span><span id="position">X — &nbsp; Y —</span></div>
+    <div class="help"><svg aria-hidden="true"><use href="#focus"/></svg><span id="hint">Chọn một camera để bắt đầu.</span><button id="cancelDraw" hidden>Hủy vẽ</button></div>
+  </section>
+  <aside class="panel inspector">
+    <div class="bar"><h2>Vùng ROI <span class="count" id="count"></span></h2>
+      <button id="add" disabled><svg aria-hidden="true"><use href="#plus"/></svg>Thêm ROI</button>
+    </div>
+    <div id="regions"></div>
+    <fieldset id="details" disabled>
+      <label for="name">Mã điểm</label>
+      <input id="name" maxlength="128" autocomplete="off" spellcheck="false">
+      <div class="coords">
+        <label>X1<input id="x1" type="number" min="0" max="639"></label>
+        <label>Y1<input id="y1" type="number" min="0" max="479"></label>
+        <label>X2<input id="x2" type="number" min="1" max="640"></label>
+        <label>Y2<input id="y2" type="number" min="1" max="480"></label>
+      </div>
+      <div class="tools"><button id="redraw"><svg aria-hidden="true"><use href="#pen"/></svg>Vẽ lại ROI</button>
+        <button id="remove"><svg aria-hidden="true"><use href="#trash"/></svg>Xóa</button>
+      </div>
+    </fieldset>
+    <div id="error" role="alert"></div>
+  </aside>
+  <footer class="panel">
+    <div role="status" id="status"></div>
+    <button id="undo" disabled><svg aria-hidden="true"><use href="#undoIcon"/></svg>Hoàn tác</button>
+    <button id="reset" disabled>Hủy thay đổi</button>
+    <button id="save" class="primary" disabled><svg aria-hidden="true"><use href="#check"/></svg>Lưu và áp dụng</button>
+  </footer>
+</main>
+</body>
+</html>

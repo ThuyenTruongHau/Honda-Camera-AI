@@ -19,6 +19,8 @@ class ClusterRuntime:
         self.repo, self.config, self.clock = repository, settings, clock
         self.catalog, self.workers = {}, {}
         self.control = asyncio.Lock()
+        self.roi_lock = asyncio.Lock()
+        self.confirmed_epochs = {}
         self.master_until = 0.0
         self.healthy = False
         self.task = None
@@ -125,9 +127,36 @@ class ClusterRuntime:
                 if (row["owner_worker_id"] == data.worker_id
                         and row["lease_expires_at"] > now
                         and (row["camera_id"], row["assignment_epoch"]) in claims):
+                    self.confirmed_epochs[row["camera_id"]] = row["assignment_epoch"]
                     row["lease_expires_at"] = now + self.config.cluster_lease_seconds
                     await self._save_camera(row)
             return await self._response(data.worker_id)
+
+    def roi_status(self, row):
+        if row["owner_worker_id"] is None or row["lease_expires_at"] <= self.clock():
+            return "unassigned"
+        if self.confirmed_epochs.get(row["camera_id"]) == row["assignment_epoch"]:
+            return "confirmed"
+        return "waiting"
+
+    async def apply_roi(self, cid, regions, commit):
+        # The caller serializes edits. File validation and backups run outside control.
+        async with self.control:
+            self.require_ready()
+            row = await self.repo.get_camera(cid)
+            assigned = self.roi_status(row) != "unassigned"
+            if assigned:
+                # Keep the same worker and expiry. Only a claim for the new epoch
+                # can renew the lease. Never reset the handover barrier.
+                row["assignment_epoch"] += 1
+                self.repo.validate_camera(row)
+            source = next(camera for camera in self.repo.catalog if camera["_id"] == cid)
+            commit()
+            self.catalog[cid]["roi"] = regions
+            source["roi"] = regions
+            if assigned:
+                await self._save_camera(row, "roi_updated")
+            return self.roi_status(row)
 
     async def _response(self, worker_id):
         now = self.clock()

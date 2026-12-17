@@ -1,0 +1,96 @@
+* { box-sizing: border-box }
+:root { --line: #dce3e9; --muted: #5c6c7d; --teal: #007767; --tint: #e4f6f1; --orange: #ffad32 }
+body { margin: 0; background: #f3f6f8; color: #182838; font: 14px/1.45 "Segoe UI", Arial, sans-serif }
+[hidden], .symbols, .count:empty, #error:empty { display: none !important }
+svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+h1,h2 { margin: 0; letter-spacing: -.35px }
+h1 { font-size: 21px }
+h2 { font-size: 17px }
+.wrap { width: min(1280px, 97%); margin: auto }
+header { background: #fff; border-bottom: 1px solid var(--line) }
+header .wrap,.bar,button,footer,.search,.strip,.help,.tools,.brand { display: flex; align-items: center; gap: 9px }
+header .wrap { min-height: 68px; gap: 12px }
+.brand { background: var(--teal); color: white; border-radius: 10px; padding: 7px }
+.brand svg { width: 25px; height: 25px }
+.divider { height: 22px; width: 1px; background: var(--line); margin: 0 5px }
+.sub,#summary,.help,#status { color: var(--muted) }
+#summary,.bar button { margin-left: auto }
+main { display: grid; grid-template-columns: minmax(185px,1fr) minmax(0,680px) minmax(262px,1.24fr); gap: 16px; padding: 20px 0 }
+.panel { background: white; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 5px #15284005; min-width: 0; padding: 18px }
+button,input { font: inherit; border: 1px solid #ccd6de; border-radius: 8px; color: inherit; background: white }
+button { padding: 8px 13px; justify-content: center; font-weight: 600; cursor: pointer; font-size: 13px; white-space: nowrap; gap: 7px }
+button:hover:enabled { background: #f1f6f7; border-color: #94a8b5 }
+button:disabled { opacity: .5; cursor: default }
+button.primary { background: var(--teal); color: #fff; border-color: transparent; padding: 11px 18px; font-size: 14px }
+button.primary:hover:enabled { background: #04584e }
+:focus-visible { outline: 2px solid #0c9485; outline-offset: 1px }
+input { width: 100%; min-width: 0; padding: 8px 10px; font-variant-numeric: tabular-nums }
+.count { display: inline-block; margin-left: 4px; vertical-align: middle; background: #edf1f5; color: #46596c; padding: 2px 8px; font-size: 12px; border-radius: 6px; font-weight: 600 }
+.sidebar,.inspector { display: flex; flex-direction: column }
+.sidebar { padding: 20px 12px 12px }
+.sidebar h2 { padding: 3px 6px }
+.search { position: relative; margin: 13px 3px 10px }
+.search svg { position: absolute; left: 10px; color: var(--muted) }
+.search input { padding-left: 35px; background: #fafbfc }
+nav,#regions { flex: 1 1 0; contain: size; overflow: auto; scrollbar-width: thin; scrollbar-color: #cfd9df transparent; min-height: 90px }
+nav h3 { position: sticky; top: 0; margin: 0; padding: 12px 9px 7px; font-size: 12px; color: var(--muted); background: white; letter-spacing: .6px }
+nav button,#regions button { width: 100%; justify-content: flex-start; font-size: 14px; font-weight: 500; border-color: transparent; padding: 9px 10px; gap: 11px }
+nav button span,#regions button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+nav svg { color: #718193 }
+small { margin-left: auto; color: var(--muted); font-size: 12px }
+nav button.active,#regions button.active,#add { color: var(--teal); background: var(--tint); font-weight: 600 }
+nav .active svg,nav .active small { color: inherit }
+.bar { margin-bottom: 16px; min-height: 37px }
+#title { font-size: 19px; overflow-wrap: anywhere }
+.stage { position: relative; background: #14212d; border-radius: 9px 9px 0 0; overflow: hidden }
+canvas { display: block; width: 100%; height: auto; touch-action: none }
+#placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #c8d5e2; padding: 28px; text-align: center; pointer-events: none }
+.strip { justify-content: space-between; background: #20303e; color: #e4edf4; padding: 7px 13px; border-radius: 0 0 9px 9px; font: 12px/1.5 Consolas,monospace }
+.help { font-size: 13px; padding-top: 15px; min-height: 40px }
+.help svg { color: var(--teal) }
+#cancelDraw { margin-left: auto; padding: 3px 9px }
+#add { border-color: #bee3dc; padding: 7px 10px }
+#regions button { font-variant-numeric: tabular-nums; margin-bottom: 4px; border-color: var(--line) }
+#regions button.active { border-color: #62baab }
+#regions button::before { content:""; width: 11px; height: 11px; border-radius: 3px; border: 2px solid #0eae9b; flex: none }
+#regions .active::before { background: #fff3d7; border-color: #f19c18 }
+fieldset { margin: 16px 0 0; padding: 17px 0 0; border: none; border-top: 1px solid var(--line); min-width: 0 }
+fieldset label { color: #516274; font-size: 13px; font-weight: 600 }
+fieldset input { margin-top: 6px; display: block; color: #162534; font-size: 14px; font-weight: 500 }
+.coords { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px }
+.tools button:first-child { flex: 1 }
+#remove,#error,#status.error { color: #bc3a38 }
+#error { font-size: 13px; margin-top: 9px }
+footer { grid-column: 1/-1; padding: 14px 18px !important }
+#status { margin-right: auto; font-size: 13px }
+#status.ok { color: var(--teal) }
+#status.dirty { color: #a35b09 }
+@media(max-width:1050px) {
+  main { gap: 10px; grid-template-columns: 170px minmax(0,1fr) 230px }
+  .panel { padding: 12px }
+  .inspector .bar { flex-wrap: wrap }
+  #add { padding: 6px }
+}
+@media(min-width:901px) and (max-height:850px) {
+  header .wrap { min-height: 54px }
+  main { gap: 12px; padding: 10px 0 }
+  .panel { padding: 12px }
+  .bar { margin-bottom: 10px }
+  .help { padding-top: 8px; min-height: 28px }
+  footer { padding: 9px 14px !important; position: sticky; bottom: 0; z-index: 1 }
+}
+@media(max-width:900px) {
+  main { grid-template-columns: 1fr; max-width: 680px; padding: 10px 0 }
+  nav,#regions { contain: none }
+  nav { display: flex; flex: auto; min-height: auto }
+  nav h3 { display: none }
+  nav button { width: auto; flex: none }
+  .sidebar h2,.sub,.divider { display: none }
+  .search { margin: 0 0 8px }
+  #regions { flex: auto; max-height: 185px }
+  footer { flex-wrap: wrap; position: sticky; bottom: 0; padding: 10px !important }
+  #status { flex-basis: 100% }
+  footer button,button.primary { flex: auto; padding: 9px 5px; font-size: 12px }
+  #summary { font-size: 12px }
+  h1 { font-size: 18px }
+}

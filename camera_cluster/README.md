@@ -28,7 +28,7 @@ camera_cluster và logic_service là hai process, có môi trường/config riê
 | assignment_epoch | Lượt cấp quyền, tăng mỗi lần cấp |
 | lease_expires_at | Hạn quyền; khi owner=null vẫn giữ hạn cũ để chờ trước khi cấp lại |
 
-Quyền nằm trong RAM. RTSP/ROI/group nằm trong catalog tĩnh; history là ring buffer có giới hạn. File runtime/cluster_boot.json chỉ giữ generation để không tái sử dụng khoảng epoch sau restart, không lưu detect/task. Giữ file này qua nâng cấp.
+Quyền nằm trong RAM. Catalog được nạp khi khởi động và cho phép cập nhật riêng ROI qua trang quản trị. History là ring buffer có giới hạn. File runtime/cluster_boot.json chỉ giữ generation để không tái sử dụng khoảng epoch sau restart, không lưu detect/task. Giữ file này qua nâng cấp.
 
 ## Luồng phân chia
 
@@ -51,6 +51,19 @@ Tối đa 5 model khác nhau; nhiều nhóm có thể dùng cùng model. `group_
 
 Mọi máy AI cần file cấu hình model và weights cho các model của hệ thống. Model chỉ nạp khi có camera được giao, giải phóng sau khoảng chờ khi không còn camera dùng. Xem [cấu hình phía AI](../ai_service/README.md#nhiều-model-cho-các-nhóm-camera). Config nhóm/model được nạp khi khởi động; cập nhật trong đợt restart có kiểm soát, bảo toàn generation, không chỉnh nóng hoặc chạy hai coordinator cùng lúc.
 
+## Chỉnh ROI qua trình duyệt
+
+Trên master, cài các gói trong `requirements.txt` vào môi trường đang chạy coordinator. Đặt `CLUSTER_CAMERA_CONFIG_PATH=config/cameras.multi-model.example.json` trong `.env` để chỉnh đúng catalog nhiều model. Khởi động lại coordinator một lần khi triển khai mã mới. Chỉ chạy một instance. Máy master phải truy cập được RTSP và có quyền ghi vào thư mục cấu hình và `runtime/roi_backups/`.
+
+Mở `http://<IP-MASTER>:4445/roi` nếu chạy theo cổng của `START_MASTER.bat`, hoặc `http://<IP-MASTER>:8002/roi` nếu chạy với cổng mặc định. Trang và API cho phép xem ảnh và sửa cấu hình không cần mật khẩu. Chỉ mở cổng cho mạng LAN tin cậy. Bản sao lưu chứa thông tin kết nối camera và cần được bảo vệ như tệp gốc.
+
+1. Chọn camera đang bật để lấy một ảnh 640×480. **Lấy ảnh mới** giữ lại các thay đổi đang chỉnh.
+2. Chọn ROI trong danh sách hoặc trên ảnh. Kéo khung để di chuyển, kéo một góc để đổi kích thước hoặc chọn **Vẽ lại ROI** rồi kéo từ góc này tới góc đối diện. Nhấn Esc để hủy vẽ.
+3. Dùng **Thêm ROI** để vẽ thêm và nhập mã điểm. Mỗi camera cần ít nhất một khung. Mã điểm phải khớp cấu hình logic và duy nhất sau khi bỏ tiền tố `start_` hoặc `end_`. AI bỏ qua mã đặc biệt `10001546`. Đổi mã trong trình chỉnh sửa không sửa cấu hình nghiệp vụ.
+4. Bấm **Lưu và áp dụng**. Server kiểm tra dữ liệu, sao lưu, thay file rồi cập nhật ROI trong RAM. Nếu người khác vừa lưu cùng camera, tải lại trang và đối chiếu trước khi sửa tiếp. Tránh sửa file thủ công trong lúc vận hành.
+
+Camera đang được giao giữ nguyên máy AI và hạn quyền, nhận `assignment_epoch` mới. AI dừng phiên cũ rồi mở lại riêng camera này, thường mất 1–2 nhịp heartbeat cộng thời gian mở RTSP. Trạng thái xác nhận cho biết máy AI đã gửi heartbeat với phiên mới. Kiểm tra log AI nếu cần xác minh luồng đã đọc được ảnh. Camera chưa có chủ nhận ROI mới khi được giao. Không cần khởi động lại sau mỗi lần lưu.
+
 ## API
 
 | API | Vai trò |
@@ -59,6 +72,11 @@ Mọi máy AI cần file cấu hình model và weights cho các model của hệ
 | POST /cluster/heartbeat | Báo readiness/claim quyền, nhận assignment và gia hạn |
 | GET /cluster/state | Xem bốn trường quyền và worker |
 | GET /health | Health của controller |
+| GET /roi | Trang chỉnh ROI |
+| GET /api/roi/cameras | Camera đang bật, ROI và mã phiên bản nội dung `revision` |
+| GET /api/roi/cameras/{id}/snapshot | Ảnh JPEG 640×480 |
+| PUT /api/roi/cameras/{id} | Gửi `revision` và mảng `roi` của camera, trả 409 khi xung đột |
+| GET /api/roi/cameras/{id}/status | Trả `revision` và trạng thái `unassigned`, `waiting` hoặc `confirmed` |
 
 Control API không yêu cầu token hoặc header `Authorization`. `/ai-data`, `/task-status`, `/request-ai` không tồn tại trên service này. Mỗi WORKER_ID duy nhất toàn hệ thống, một instance/worker. Worker mới đăng ký trực tiếp bằng WORKER_ID, không cần khai báo danh sách token trên coordinator.
 

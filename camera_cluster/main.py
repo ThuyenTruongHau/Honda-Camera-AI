@@ -4,6 +4,9 @@ import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from api.cluster import router
+from api.roi import router as roi_router
+from fastapi.staticfiles import StaticFiles
+from core.camera_catalog import SERVICE_ROOT
 from core.config import Settings
 from services.cluster_runtime import ClusterError, get_runtime, start_runtime
 
@@ -24,6 +27,8 @@ async def lifespan(app):
 
 app = FastAPI(title="Camera Cluster Coordinator", version="1.0.0", lifespan=lifespan)
 app.include_router(router)
+app.include_router(roi_router)
+app.mount("/roi/assets", StaticFiles(directory=SERVICE_ROOT / "web"), name="roi_assets")
 
 
 @app.get("/")
