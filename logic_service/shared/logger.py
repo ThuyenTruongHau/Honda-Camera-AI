@@ -6,7 +6,6 @@ Shared logging utilities for all services
 import logging
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Optional
 from logging.handlers import TimedRotatingFileHandler
@@ -50,15 +49,14 @@ def setup_logger(
         logger.addHandler(console_handler)
         
         # File handler
-        date_str = datetime.now().strftime("%Y%m%d")
-        log_file_name = f"{service_name or 'app'}_{date_str}.log"
+        log_file_name = f"{service_name or 'app'}.log"
         log_file = log_dir / log_file_name
 
         file_handler = TimedRotatingFileHandler(
             log_file,
-            when="D",           # Rotate mỗi ngày
+            when="midnight",    # Rotate đúng 00:00 mỗi ngày
             interval=1,         # Chu kỳ: 1 ngày
-            backupCount=30,     # Giữ tối đa 30 file, cũ hơn sẽ tự xoá
+            backupCount=14,     # Giữ tối đa 14 ngày, cũ hơn sẽ tự xoá
             encoding="utf-8"
         )
         file_handler.setFormatter(formatter)
