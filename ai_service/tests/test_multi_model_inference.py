@@ -12,7 +12,7 @@ from services.cluster_detector import detector_process, publish_result, select_b
 
 def prediction(occupied=False):
     boxes = [[0, 0, 10, 10, .9, 0]] if occupied else []
-    return SimpleNamespace(names={0: "hang"}, boxes=SimpleNamespace(
+    return SimpleNamespace(names={0: "shelf"}, boxes=SimpleNamespace(
         data=np.array(boxes, dtype=float).reshape(-1, 6)))
 
 

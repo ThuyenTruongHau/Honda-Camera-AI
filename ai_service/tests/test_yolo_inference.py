@@ -24,7 +24,7 @@ ROI = {"name": "start_123", "x1": 10, "y1": 20, "x2": 100, "y2": 120}
 
 
 def prediction(boxes):
-    return SimpleNamespace(names={0: "hang"}, boxes=SimpleNamespace(
+    return SimpleNamespace(names={0: "shelf"}, boxes=SimpleNamespace(
         data=np.array(boxes, dtype=float).reshape(-1, 6)))
 
 

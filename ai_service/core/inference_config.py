@@ -1,7 +1,7 @@
 """YOLO prediction options for the camera inference process."""
 
 FRAME_SIZE = (640, 480)  # OpenCV uses (width, height).
-EXPECTED_CLASS_NAMES = {0: "hang"}
+ALLOWED_CLASS_NAMES = ("hang", "shelf")
 
 INFERENCE_CONFIG = {
     "conf": 0.4,

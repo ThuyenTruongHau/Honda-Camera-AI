@@ -61,7 +61,7 @@ Xem [coordinator và triển khai](../camera_cluster/README.md), [contract](../d
 
 ## Nhiều model cho các nhóm camera
 
-Hỗ trợ tối đa 5 model, đều phải có class `{0: "hang"}`. `group_id` tiếp tục là nhóm nghiệp vụ gửi logic_service; `inference_group_id` là nhóm chọn model trên coordinator. Một nhóm gán cố định một model, nhiều nhóm có thể dùng cùng `model_id` và dùng chung một model đã nạp trong process detector.
+Hỗ trợ tối đa 5 model, mỗi model có một class `{0: "hang"}` hoặc `{0: "shelf"}`. `group_id` tiếp tục là nhóm nghiệp vụ gửi logic_service; `inference_group_id` là nhóm chọn model trên coordinator. Một nhóm gán cố định một model, nhiều nhóm có thể dùng cùng `model_id` và dùng chung một model đã nạp trong process detector.
 
 Trên mỗi máy AI, chuẩn bị `config/models.json` theo [models.example.json](config/models.example.json). Cùng một `model_id` phải chỉ đúng bộ weights đã thống nhất trên mọi máy. File mẫu có hai model; không tự suy đoán class hoặc độ phù hợp của engine HNAE trước khi chạy thử. Đường dẫn weights tương đối tính từ `ai_service`.
 
@@ -99,7 +99,7 @@ results = model.predict(
 
 Đường dẫn model lấy từ model catalog hoặc `WEIGHT_PATH` cho cấu hình một model cũ; các tham số predict dùng chung tại `core/inference_config.py`. Frame đầu vào hiện được resize về **640×480**. `iou=0.45` là ngưỡng NMS của model, độc lập với ngưỡng giao nhau giữa box và ROI khi chuyển kết quả thành `hang`/`trong`.
 
-Service dùng `WEIGHT_PATH=weights/ModelHN_170926.engine`, là engine YOLO26s với class duy nhất `{0: "hang"}`. Model `.pt` cũ cùng phần tên chứa `hang, qr` đã được bỏ khỏi bộ source; loader vẫn từ chối model sai class để tránh dùng nhầm. Đường dẫn tương đối của weights được tính từ thư mục `ai_service`, không phụ thuộc thư mục chạy lệnh.
+Loader chỉ chấp nhận model có duy nhất class `{0: "hang"}` hoặc `{0: "shelf"}`. Khi box `hang` hoặc `shelf` đạt ngưỡng confidence và độ phủ ROI, AI gửi nhãn `hang` cho `logic_service`. Đường dẫn weights tương đối được tính từ thư mục `ai_service`.
 
 Model TensorRT `.engine` cần PyTorch bản CUDA, GPU NVIDIA và TensorRT tương thích trong **cùng môi trường Python**. Service chọn GPU `0`, truyền device vào `predict()` và không gọi `model.to()` với engine. Thiếu CUDA/TensorRT sẽ báo `ModelRuntimeUnavailable`, không chuyển sang model khác. `.pt` đúng class vẫn có thể chạy CPU khi người vận hành chủ động cấu hình `WEIGHT_PATH`.
 
@@ -185,7 +185,7 @@ Log ở `logs/ai_<pid>.log`, có PID/thread để phân biệt controller, captu
 | `RTSP_STREAMING` | Đã đọc được frame đầu tiên của lần kết nối; có kích thước ảnh nguồn |
 | `RTSP_READ_FAILED` / `RTSP_ERROR` | Luồng không còn đọc được hoặc có exception; tự retry ở chế độ cluster |
 | `CAMERA_SUMMARY` | Tổng số camera có hình/detect mới và danh sách camera có vấn đề, mỗi 15 giây |
-| `MODEL_LOADING` / `MODEL_READY` / `MODEL_FAILED` | Đường dẫn và SHA-256 model; chỉ ready sau khi chạy thử và xác nhận class `hang`. Khi lỗi, kiểm tra CUDA/TensorRT và `WEIGHT_PATH` |
+| `MODEL_LOADING` / `MODEL_READY` / `MODEL_FAILED` | Đường dẫn và SHA-256 model; chỉ ready sau khi chạy thử và xác nhận class `hang` hoặc `shelf`. Khi lỗi, kiểm tra CUDA/TensorRT và `WEIGHT_PATH` |
 | `DETECTION` | Mỗi camera tối đa một dòng/10 giây: box, class, confidence, ROI, nhãn, ROI bị bỏ và ROI không có tâm box |
 | `AI_DATA_DELIVERED` / `AI_DATA_DELIVERY_FAILED` / `AI_DATA_REJECTED` | Kết quả gửi sang logic service, HTTP status hoặc camera bị từ chối |
 | `CLUSTER_CONTROL_FAILED` / `DETECTOR_RESTART` / `CAPTURE_PROCESS_RESTART` | Lỗi coordinator hoặc process cần phục hồi |
@@ -196,7 +196,7 @@ Trong `CAMERA_SUMMARY`, `WAITING_TO_OPEN` nghĩa là camera đang chờ lượt 
 
 Mở JPG trong thư mục camera tương ứng dưới `logs/snapshots`. Box AI màu xanh lam nhạt kèm class/confidence; ROI đỏ = `hang`, xanh lá = `trong`. Kiểm tra ROI phủ đúng vị trí trên ảnh **640×480**, tên point/group khớp cấu hình và nhãn khớp vật thể thực trong ảnh. Ảnh đã vẽ box/ROI chỉ dùng để quan sát; khi so sánh inference giữa hai chương trình, dùng cùng frame gốc chưa vẽ.
 
-Quy tắc hiện tại của cluster: box class `hang`, confidence **> 0.4**, phần giao box/ROI chia cho diện tích ROI **> 0.45** thì ROI có nhãn `hang`. Đây là tỉ lệ phủ ROI, không phải IoU NMS. Các ROI còn lại mặc định `trong`; box yếu hoặc class khác không xóa một nhãn `hang` đã xác định. Point `10001546` luôn bị loại; tên `start_123`/`end_123` được chuẩn hóa về `123`. Nhãn `trong` mặc định là quy tắc mapping, không phải bằng chứng chắc chắn vị trí trống.
+Quy tắc hiện tại của cluster: box class `hang` hoặc `shelf`, confidence **> 0.4**, phần giao box/ROI chia cho diện tích ROI **> 0.45** thì ROI có nhãn `hang`. Đây là tỉ lệ phủ ROI, không phải IoU NMS. Các ROI còn lại mặc định `trong`; box yếu hoặc class khác không xóa một nhãn `hang` đã xác định. Point `10001546` luôn bị loại; tên `start_123`/`end_123` được chuẩn hóa về `123`. Nhãn `trong` mặc định là quy tắc mapping, không phải bằng chứng chắc chắn vị trí trống.
 
 Muốn kết luận AI đúng cần đối chiếu nhiều ảnh ở cả trạng thái có hàng/trống và điều kiện sáng khác nhau; log chạy được hoặc HTTP 200 chỉ chứng minh luồng xử lý/gửi dữ liệu hoạt động. Dữ liệu chẩn đoán giữ cục bộ; body gửi logic service vẫn theo contract hiện có.
 

@@ -4,10 +4,10 @@
     {
       "camera_id": "CAM-192-168-1-102-554-102",
       "camera_name": "cam02",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.102:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.7:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000060",
@@ -28,10 +28,10 @@
     {
       "camera_id": "CAM-192-168-1-103-554-102",
       "camera_name": "cam03",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.103:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.8:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001763",
@@ -66,10 +66,10 @@
     {
       "camera_id": "CAM-192-168-1-104-554-102",
       "camera_name": "cam04",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.104:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.9:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002235",
@@ -83,10 +83,10 @@
     {
       "camera_id": "CAM-192-168-1-105-554-102",
       "camera_name": "cam05",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.105:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.10:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001057",
@@ -135,10 +135,10 @@
     {
       "camera_id": "CAM-192-168-1-106-554-102",
       "camera_name": "cam06",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.106:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.11:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "HN",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001050",
@@ -173,10 +173,10 @@
     {
       "camera_id": "CAM-192-168-1-110-554-102",
       "camera_name": "cam10",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.110:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.15:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000759",
@@ -204,10 +204,10 @@
     {
       "camera_id": "CAM-192-168-1-111-554-102",
       "camera_name": "cam11",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.111:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.16:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000396",
@@ -228,10 +228,10 @@
     {
       "camera_id": "CAM-192-168-1-112-554-102",
       "camera_name": "cam12",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.112:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.17:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000391",
@@ -266,10 +266,10 @@
     {
       "camera_id": "CAM-192-168-1-113-554-102",
       "camera_name": "cam13",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.113:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.18:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001287",
@@ -283,10 +283,10 @@
     {
       "camera_id": "CAM-192-168-1-115-554-102",
       "camera_name": "cam15",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.115:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.20:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001290",
@@ -300,10 +300,10 @@
     {
       "camera_id": "CAM-192-168-1-114-554-102",
       "camera_name": "cam14",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.114:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.19:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000379",
@@ -338,10 +338,10 @@
     {
       "camera_id": "CAM-192-168-1-116-554-102",
       "camera_name": "cam16",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.116:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.21:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000367",
@@ -376,10 +376,10 @@
     {
       "camera_id": "CAM-192-168-1-117-554-102",
       "camera_name": "cam17",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.117:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.22:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001299",
@@ -400,10 +400,10 @@
     {
       "camera_id": "CAM-192-168-1-118-554-102",
       "camera_name": "cam18",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.118:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.23:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE5",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001495",
@@ -424,10 +424,10 @@
     {
       "camera_id": "CAM-192-168-1-107-554-102",
       "camera_name": "cam07",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.107:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.12:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000037",
@@ -476,10 +476,10 @@
     {
       "camera_id": "CAM-192-168-1-119-554-102",
       "camera_name": "cam19",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.119:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.24:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000266",
@@ -507,10 +507,10 @@
     {
       "camera_id": "CAM-192-168-1-120-554-102",
       "camera_name": "cam20",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.120:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.25:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000267",
@@ -524,10 +524,10 @@
     {
       "camera_id": "CAM-192-168-1-121-554-102",
       "camera_name": "cam21",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.121:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.26:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000276",
@@ -555,10 +555,10 @@
     {
       "camera_id": "CAM-192-168-1-122-554-102",
       "camera_name": "cam22",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.122:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.27:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000268",
@@ -579,10 +579,10 @@
     {
       "camera_id": "CAM-192-168-1-124-554-102",
       "camera_name": "cam24",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.124:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.29:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000280",
@@ -603,10 +603,10 @@
     {
       "camera_id": "CAM-192-168-1-126-554-102",
       "camera_name": "cam26",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.126:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.30:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000290",
@@ -641,10 +641,10 @@
     {
       "camera_id": "CAM-192-168-1-127-554-102",
       "camera_name": "cam27",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.127:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.31:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000898",
@@ -658,10 +658,10 @@
     {
       "camera_id": "CAM-192-168-1-171-554-102",
       "camera_name": "cam71",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.171:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.74:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000903",
@@ -675,10 +675,10 @@
     {
       "camera_id": "CAM-192-168-1-141-554-102",
       "camera_name": "cam41",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.141:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.45:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000989",
@@ -692,10 +692,10 @@
     {
       "camera_id": "CAM-192-168-1-142-554-102",
       "camera_name": "cam42",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.142:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.46:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000992",
@@ -709,10 +709,10 @@
     {
       "camera_id": "CAM-192-168-1-140-554-102",
       "camera_name": "cam40",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.140:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.44:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000063",
@@ -726,10 +726,10 @@
     {
       "camera_id": "CAM-192-168-1-139-554-102",
       "camera_name": "cam39",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.139:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.43:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000749",
@@ -785,10 +785,10 @@
     {
       "camera_id": "CAM-192-168-1-128-554-102",
       "camera_name": "cam28",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.128:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.32:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001793",
@@ -809,10 +809,10 @@
     {
       "camera_id": "CAM-192-168-1-129-554-102",
       "camera_name": "cam29",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.129:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.33:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AE6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002278",
@@ -831,36 +831,12 @@
       ]
     },
     {
-      "camera_id": "CAM-192-168-1-181-554-102",
-      "camera_name": "cam81",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.181:554/Streaming/Channels/102",
-      "enabled": true,
-      "config_version": 1,
-      "group_id": "5L",
-      "roi": [
-        {
-          "name": "10001693",
-          "x1": 367,
-          "y1": 124,
-          "x2": 437,
-          "y2": 250
-        },
-        {
-          "name": "10001694",
-          "x1": 289,
-          "y1": 128,
-          "x2": 352,
-          "y2": 265
-        }
-      ]
-    },
-    {
       "camera_id": "CAM-192-168-1-182-554-102",
       "camera_name": "cam82",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.182:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.84:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "5L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001695",
@@ -875,16 +851,30 @@
           "y1": 88,
           "x2": 351,
           "y2": 215
+        },
+        {
+          "name": "10001697",
+          "x1": 286,
+          "y1": 228,
+          "x2": 350,
+          "y2": 337
+        },
+        {
+          "name": "10003002",
+          "x1": 360,
+          "y1": 227,
+          "x2": 421,
+          "y2": 342
         }
       ]
     },
     {
       "camera_id": "CAM-192-168-1-185-554-102",
       "camera_name": "cam85",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.185:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.87:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "5L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001798",
@@ -898,10 +888,10 @@
     {
       "camera_id": "CAM-192-168-1-131-554-102",
       "camera_name": "cam31",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.131:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.35:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "5L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001980",
@@ -929,10 +919,10 @@
     {
       "camera_id": "CAM-192-168-1-174-554-102",
       "camera_name": "cam74",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.174:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.77:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "5L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002041",
@@ -953,10 +943,10 @@
     {
       "camera_id": "CAM-192-168-1-138-554-102",
       "camera_name": "cam38",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.138:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.42:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000739",
@@ -984,13 +974,13 @@
     {
       "camera_id": "CAM-192-168-1-161-554-102",
       "camera_name": "cam61",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.161:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.64:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
-          "name": "10001529",
+          "name": "10003004",
           "x1": 294,
           "y1": 275,
           "x2": 364,
@@ -1001,10 +991,10 @@
     {
       "camera_id": "CAM-192-168-1-166-554-102",
       "camera_name": "cam66",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.166:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.69:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001357",
@@ -1046,10 +1036,10 @@
     {
       "camera_id": "CAM-192-168-1-130-554-102",
       "camera_name": "cam30",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.130:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.34:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001852",
@@ -1091,10 +1081,10 @@
     {
       "camera_id": "CAM-192-168-1-143-554-102",
       "camera_name": "cam43",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.143:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.47:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001847",
@@ -1122,10 +1112,10 @@
     {
       "camera_id": "CAM-192-168-1-170-554-102",
       "camera_name": "cam70",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.170:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.73:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002177",
@@ -1160,10 +1150,10 @@
     {
       "camera_id": "CAM-192-168-1-188-554-102",
       "camera_name": "cam88",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.188:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.90:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "6L",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002289",
@@ -1184,10 +1174,10 @@
     {
       "camera_id": "CAM-192-168-1-132-554-102",
       "camera_name": "cam32",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.132:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.36:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001976",
@@ -1229,10 +1219,10 @@
     {
       "camera_id": "CAM-192-168-1-133-554-102",
       "camera_name": "cam33",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.133:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.37:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000707",
@@ -1260,10 +1250,10 @@
     {
       "camera_id": "CAM-192-168-1-134-554-102",
       "camera_name": "cam34",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.134:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.38:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000721",
@@ -1305,10 +1295,10 @@
     {
       "camera_id": "CAM-192-168-1-136-554-102",
       "camera_name": "cam36",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.136:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.40:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000728",
@@ -1336,10 +1326,10 @@
     {
       "camera_id": "CAM-192-168-1-137-554-102",
       "camera_name": "cam37",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.137:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.41:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000733",
@@ -1367,10 +1357,10 @@
     {
       "camera_id": "CAM-192-168-1-153-554-102",
       "camera_name": "cam53",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.153:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.57:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000188",
@@ -1391,10 +1381,10 @@
     {
       "camera_id": "CAM-192-168-1-154-554-102",
       "camera_name": "cam54",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.154:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.58:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000130",
@@ -1415,10 +1405,10 @@
     {
       "camera_id": "CAM-192-168-1-155-554-102",
       "camera_name": "cam55",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.155:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.59:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000135",
@@ -1453,10 +1443,10 @@
     {
       "camera_id": "CAM-192-168-1-156-554-102",
       "camera_name": "cam56",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.156:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.60:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000606",
@@ -1498,10 +1488,10 @@
     {
       "camera_id": "CAM-192-168-1-157-554-102",
       "camera_name": "cam57",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.157:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.61:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000625",
@@ -1543,17 +1533,17 @@
     {
       "camera_id": "CAM-192-168-1-158-554-102",
       "camera_name": "cam58",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.158:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.62:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
-          "name": "10000762",
-          "x1": 198,
+          "name": "10000765",
+          "x1": 369,
           "y1": 213,
-          "x2": 243,
-          "y2": 295
+          "x2": 414,
+          "y2": 291
         },
         {
           "name": "10000763",
@@ -1574,10 +1564,10 @@
     {
       "camera_id": "CAM-192-168-1-135-554-102",
       "camera_name": "cam35",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.135:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.39:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000725",
@@ -1598,10 +1588,10 @@
     {
       "camera_id": "CAM-192-168-1-193-554-102",
       "camera_name": "cam93",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.193:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.95:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001566",
@@ -1622,10 +1612,10 @@
     {
       "camera_id": "CAM-192-168-1-179-554-102",
       "camera_name": "cam79",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.179:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.81:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001828",
@@ -1646,10 +1636,10 @@
     {
       "camera_id": "CAM-192-168-1-184-554-102",
       "camera_name": "cam84",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.184:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.86:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002197",
@@ -1670,10 +1660,10 @@
     {
       "camera_id": "CAM-192-168-1-178-554-102",
       "camera_name": "cam78",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.178:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.80:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001829",
@@ -1708,10 +1698,10 @@
     {
       "camera_id": "CAM-192-168-1-192-554-102",
       "camera_name": "cam92",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.192:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.94:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002193",
@@ -1753,10 +1743,10 @@
     {
       "camera_id": "CAM-192-168-1-175-554-102",
       "camera_name": "cam75",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.175:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.78:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001834",
@@ -1784,10 +1774,10 @@
     {
       "camera_id": "CAM-192-168-1-176-554-102",
       "camera_name": "cam76",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.176:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.102:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "AF",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001835",
@@ -1801,10 +1791,10 @@
     {
       "camera_id": "CAM-192-168-1-144-554-102",
       "camera_name": "cam44",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.144:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.48:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002090",
@@ -1832,10 +1822,10 @@
     {
       "camera_id": "CAM-192-168-1-145-554-102",
       "camera_name": "cam45",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.145:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.49:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002086",
@@ -1856,10 +1846,10 @@
     {
       "camera_id": "CAM-192-168-1-146-554-102",
       "camera_name": "cam46",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.146:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.50:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002082",
@@ -1887,10 +1877,10 @@
     {
       "camera_id": "CAM-192-168-1-159-554-102",
       "camera_name": "cam59",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.159:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.63:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10000776",
@@ -1925,10 +1915,10 @@
     {
       "camera_id": "CAM-192-168-1-180-554-102",
       "camera_name": "cam80",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.180:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.82:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001843",
@@ -1949,10 +1939,10 @@
     {
       "camera_id": "CAM-192-168-1-165-554-102",
       "camera_name": "cam65",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.165:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.68:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001492",
@@ -1973,10 +1963,10 @@
     {
       "camera_id": "CAM-192-168-1-164-554-102",
       "camera_name": "cam64",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.164:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.67:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001490",
@@ -2011,10 +2001,10 @@
     {
       "camera_id": "CAM-192-168-1-162-554-102",
       "camera_name": "cam62",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.162:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.65:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001486",
@@ -2035,10 +2025,10 @@
     {
       "camera_id": "CAM-192-168-1-168-554-102",
       "camera_name": "cam68",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.168:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.71:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001341",
@@ -2052,10 +2042,10 @@
     {
       "camera_id": "CAM-192-168-1-169-554-102",
       "camera_name": "cam69",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.169:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.72:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001343",
@@ -2076,10 +2066,10 @@
     {
       "camera_id": "CAM-192-168-1-149-554-102",
       "camera_name": "cam49",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.149:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.53:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002018",
@@ -2114,10 +2104,10 @@
     {
       "camera_id": "CAM-192-168-1-150-554-102",
       "camera_name": "cam50",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.150:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.54:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001244",
@@ -2138,10 +2128,10 @@
     {
       "camera_id": "CAM-192-168-1-151-554-101",
       "camera_name": "cam51",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.151:554/Streaming/Channels/101",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.55:554/Streaming/Channels/101",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10002145",
@@ -2169,10 +2159,10 @@
     {
       "camera_id": "CAM-192-168-1-167-554-102",
       "camera_name": "cam67",
-      "camera_path": "rtsp://admin:Thado12@@192.168.1.167:554/Streaming/Channels/102",
+      "camera_path": "rtsp://admin:Thado12@@192.168.30.70:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "group_id": "Sub6",
+      "group_id": "HaNam",
       "roi": [
         {
           "name": "10001346",
@@ -2180,6 +2170,835 @@
           "y1": 162,
           "x2": 408,
           "y2": 311
+        }
+      ]
+    },
+
+    {
+      "camera_id": "CAM-192-168-50-226-554-101",
+      "camera_name": "cam185",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.226:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009731",
+          "x1": 240,
+          "y1": 179,
+          "x2": 280,
+          "y2": 265
+        },
+        {
+          "name": "40009727",
+          "x1": 298,
+          "y1": 194,
+          "x2": 328,
+          "y2": 267
+        },
+        {
+          "name": "40009726",
+          "x1": 414,
+          "y1": 201,
+          "x2": 453,
+          "y2": 265
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-227-554-101",
+      "camera_name": "cam186",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.227:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009733",
+          "x1": 257,
+          "y1": 81,
+          "x2": 287,
+          "y2": 152
+        },
+        {
+          "name": "40009734",
+          "x1": 302,
+          "y1": 73,
+          "x2": 334,
+          "y2": 142
+        },
+        {
+          "name": "40009735",
+          "x1": 417,
+          "y1": 64,
+          "x2": 450,
+          "y2": 131
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-228-554-101",
+      "camera_name": "cam187",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.228:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009119",
+          "x1": 298,
+          "y1": 85,
+          "x2": 346,
+          "y2": 176
+        },
+        {
+          "name": "40009173",
+          "x1": 427,
+          "y1": 97,
+          "x2": 463,
+          "y2": 179
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-229-554-101",
+      "camera_name": "cam188",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.229:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009112",
+          "x1": 246,
+          "y1": 333,
+          "x2": 301,
+          "y2": 421
+        },
+        {
+          "name": "40009113",
+          "x1": 352,
+          "y1": 331,
+          "x2": 396,
+          "y2": 415
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-230-554-101",
+      "camera_name": "cam189",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.230:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009109",
+          "x1": 300,
+          "y1": 206,
+          "x2": 397,
+          "y2": 374
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-231-554-101",
+      "camera_name": "cam190",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.231:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009111",
+          "x1": 92,
+          "y1": 200,
+          "x2": 214,
+          "y2": 390
+        },
+        {
+          "name": "40009110",
+          "x1": 244,
+          "y1": 206,
+          "x2": 362,
+          "y2": 386
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-232-554-101",
+      "camera_name": "cam191",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.232:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009128",
+          "x1": 395,
+          "y1": 235,
+          "x2": 493,
+          "y2": 427
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-233-554-101",
+      "camera_name": "cam192",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.233:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009144",
+          "x1": 235,
+          "y1": 258,
+          "x2": 334,
+          "y2": 421
+        },
+        {
+          "name": "40009147",
+          "x1": 362,
+          "y1": 260,
+          "x2": 458,
+          "y2": 419
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-234-554-101",
+      "camera_name": "cam193",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.234:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009153",
+          "x1": 192,
+          "y1": 199,
+          "x2": 296,
+          "y2": 386
+        },
+        {
+          "name": "40009156",
+          "x1": 310,
+          "y1": 210,
+          "x2": 414,
+          "y2": 391
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-235-554-101",
+      "camera_name": "cam194",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.235:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009099",
+          "x1": 195,
+          "y1": 247,
+          "x2": 242,
+          "y2": 349
+        },
+        {
+          "name": "40009098",
+          "x1": 251,
+          "y1": 242,
+          "x2": 311,
+          "y2": 346
+        },
+        {
+          "name": "40009096",
+          "x1": 376,
+          "y1": 241,
+          "x2": 437,
+          "y2": 338
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-236-554-101",
+      "camera_name": "cam195",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.236:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009103",
+          "x1": 247,
+          "y1": 262,
+          "x2": 303,
+          "y2": 359
+        },
+        {
+          "name": "40009165",
+          "x1": 319,
+          "y1": 272,
+          "x2": 359,
+          "y2": 357
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-237-554-101",
+      "camera_name": "cam196",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.237:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009108",
+          "x1": 198,
+          "y1": 334,
+          "x2": 418,
+          "y2": 449
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-238-554-101",
+      "camera_name": "cam197",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.238:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009604",
+          "x1": 195,
+          "y1": 213,
+          "x2": 393,
+          "y2": 369
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-241-554-101",
+      "camera_name": "cam200",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.241:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009621",
+          "x1": 249,
+          "y1": 180,
+          "x2": 295,
+          "y2": 279
+        },
+        {
+          "name": "40009622",
+          "x1": 399,
+          "y1": 200,
+          "x2": 451,
+          "y2": 292
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-242-554-101",
+      "camera_name": "cam201",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.242:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009328",
+          "x1": 245,
+          "y1": 373,
+          "x2": 421,
+          "y2": 479
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-243-554-101",
+      "camera_name": "cam202",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.243:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009325",
+          "x1": 300,
+          "y1": 179,
+          "x2": 452,
+          "y2": 455
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-244-554-101",
+      "camera_name": "cam203",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.244:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009324",
+          "x1": 180,
+          "y1": 205,
+          "x2": 350,
+          "y2": 313
+        },
+        {
+          "name": "40009481",
+          "x1": 367,
+          "y1": 203,
+          "x2": 527,
+          "y2": 305
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-245-554-101",
+      "camera_name": "cam204",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.245:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009471",
+          "x1": 154,
+          "y1": 184,
+          "x2": 306,
+          "y2": 323
+        },
+        {
+          "name": "40009478",
+          "x1": 334,
+          "y1": 176,
+          "x2": 492,
+          "y2": 317
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-246-554-101",
+      "camera_name": "cam205",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.246:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009470",
+          "x1": 195,
+          "y1": 216,
+          "x2": 333,
+          "y2": 316
+        },
+        {
+          "name": "40009467",
+          "x1": 360,
+          "y1": 221,
+          "x2": 494,
+          "y2": 322
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-247-554-101",
+      "camera_name": "cam206",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.247:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009463",
+          "x1": 234,
+          "y1": 268,
+          "x2": 445,
+          "y2": 423
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-248-554-101",
+      "camera_name": "cam207",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.248:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009461",
+          "x1": 225,
+          "y1": 155,
+          "x2": 400,
+          "y2": 303
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-249-554-101",
+      "camera_name": "cam208",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.249:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009473",
+          "x1": 175,
+          "y1": 207,
+          "x2": 370,
+          "y2": 309
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-250-554-101",
+      "camera_name": "cam209",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.250:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009451",
+          "x1": 210,
+          "y1": 244,
+          "x2": 384,
+          "y2": 403
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-251-554-101",
+      "camera_name": "cam210",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.251:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009431",
+          "x1": 180,
+          "y1": 316,
+          "x2": 295,
+          "y2": 399
+        },
+        {
+          "name": "40009452",
+          "x1": 325,
+          "y1": 315,
+          "x2": 446,
+          "y2": 398
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-252-554-101",
+      "camera_name": "cam211",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.252:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009456",
+          "x1": 182,
+          "y1": 153,
+          "x2": 303,
+          "y2": 258
+        },
+        {
+          "name": "40009454",
+          "x1": 325,
+          "y1": 156,
+          "x2": 461,
+          "y2": 254
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-253-554-101",
+      "camera_name": "cam212",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.253:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009613",
+          "x1": 208,
+          "y1": 208,
+          "x2": 328,
+          "y2": 292
+        },
+        {
+          "name": "40009612",
+          "x1": 354,
+          "y1": 209,
+          "x2": 470,
+          "y2": 286
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-254-554-101",
+      "camera_name": "cam213",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.254:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009339",
+          "x1": 205,
+          "y1": 193,
+          "x2": 317,
+          "y2": 271
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-37-554-101",
+      "camera_name": "cam214",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.37:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009377",
+          "x1": 144,
+          "y1": 294,
+          "x2": 250,
+          "y2": 374
+        },
+        {
+          "name": "40009375",
+          "x1": 277,
+          "y1": 288,
+          "x2": 400,
+          "y2": 373
+        },
+        {
+          "name": "40009374",
+          "x1": 428,
+          "y1": 276,
+          "x2": 534,
+          "y2": 358
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-38-554-101",
+      "camera_name": "cam215",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.38:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009381",
+          "x1": 190,
+          "y1": 315,
+          "x2": 308,
+          "y2": 395
+        },
+        {
+          "name": "40009379",
+          "x1": 333,
+          "y1": 306,
+          "x2": 457,
+          "y2": 390
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-39-554-101",
+      "camera_name": "cam216",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.39:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009416",
+          "x1": 202,
+          "y1": 365,
+          "x2": 432,
+          "y2": 477
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-40-554-101",
+      "camera_name": "cam217",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.40:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009626",
+          "x1": 152,
+          "y1": 157,
+          "x2": 241,
+          "y2": 248
+        },
+        {
+          "name": "40009627",
+          "x1": 272,
+          "y1": 157,
+          "x2": 382,
+          "y2": 244
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-41-554-101",
+      "camera_name": "cam218",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.41:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009425",
+          "x1": 141,
+          "y1": 379,
+          "x2": 271,
+          "y2": 477
+        },
+        {
+          "name": "40009424",
+          "x1": 307,
+          "y1": 386,
+          "x2": 486,
+          "y2": 478
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-42-554-101",
+      "camera_name": "cam219",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.42:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009427",
+          "x1": 55,
+          "y1": 201,
+          "x2": 209,
+          "y2": 315
+        },
+        {
+          "name": "40009428",
+          "x1": 242,
+          "y1": 220,
+          "x2": 384,
+          "y2": 319
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-3-554-101",
+      "camera_name": "cam220",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.3:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009344",
+          "x1": 274,
+          "y1": 215,
+          "x2": 326,
+          "y2": 312
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-4-554-101",
+      "camera_name": "cam221",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.4:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009342",
+          "x1": 275,
+          "y1": 303,
+          "x2": 462,
+          "y2": 389
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-5-554-101",
+      "camera_name": "cam222",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.5:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009359",
+          "x1": 246,
+          "y1": 268,
+          "x2": 340,
+          "y2": 344
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-6-554-101",
+      "camera_name": "cam223",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.6:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009366",
+          "x1": 187,
+          "y1": 325,
+          "x2": 311,
+          "y2": 404
+        },
+        {
+          "name": "40009364",
+          "x1": 338,
+          "y1": 335,
+          "x2": 455,
+          "y2": 407
+        }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-7-554-101",
+      "camera_name": "cam224",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.7:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "group_id": "MSWE",
+      "roi": [
+        {
+          "name": "40009619",
+          "x1": 300,
+          "y1": 300,
+          "x2": 365,
+          "y2": 357
         }
       ]
     }

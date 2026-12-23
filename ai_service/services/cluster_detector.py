@@ -5,7 +5,7 @@ from core.model_catalog import load_model_catalog
 from services.cluster_capture import owns
 from core.point_contract import END_POINT_EMPTY, normalize_point_id
 from core.roi_geometry import DETECTION_CONFIDENCE_THRESHOLD, ROI_OVERLAP_THRESHOLD, roi_overlap_ratio
-from core.inference_config import INFERENCE_CONFIG
+from core.inference_config import ALLOWED_CLASS_NAMES, INFERENCE_CONFIG
 from shared.logger import setup_logger
 from shared.diagnostics import DetectionEvidence
 from shared.model_runtime import load_detection_model
@@ -17,9 +17,9 @@ def labels_for_rois(boxes, names, rois):
     regions = [(name, roi) for name, roi in regions if name != END_POINT_EMPTY]
     labels = {name: "trong" for name, roi in regions}
     for x1, y1, x2, y2, confidence, class_id in boxes:
-        # Only confident hang boxes mark a region occupied. Other boxes cannot
-        # cancel an existing hang result or remove a region from the payload.
-        if not confidence > DETECTION_CONFIDENCE_THRESHOLD or names[int(class_id)] != "hang":
+        # Both model names map to the same occupied label for logic_service.
+        if (not confidence > DETECTION_CONFIDENCE_THRESHOLD
+                or class_id != 0 or names[0] not in ALLOWED_CLASS_NAMES):
             continue
         for name, roi in regions:
             if roi_overlap_ratio((x1, y1, x2, y2), roi) > ROI_OVERLAP_THRESHOLD:

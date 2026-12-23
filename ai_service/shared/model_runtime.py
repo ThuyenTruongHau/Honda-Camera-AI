@@ -4,7 +4,7 @@ import importlib
 import logging
 from pathlib import Path
 
-from core.inference_config import EXPECTED_CLASS_NAMES, FRAME_SIZE, INFERENCE_CONFIG
+from core.inference_config import ALLOWED_CLASS_NAMES, FRAME_SIZE, INFERENCE_CONFIG
 
 
 SERVICE_ROOT = Path(__file__).resolve().parents[1]
@@ -65,10 +65,10 @@ def load_detection_model(weight_path):
     if len(predictions) != 1:
         raise ModelConfigurationError("Model warmup must return one result for one frame")
     names = predictions[0].names
-    if names != EXPECTED_CLASS_NAMES:
+    if not isinstance(names, dict) or len(names) != 1 or names.get(0) not in ALLOWED_CLASS_NAMES:
         raise ModelConfigurationError(
-            f"Unexpected model classes: expected={EXPECTED_CLASS_NAMES}, actual={names}; "
-            "Check the configured weights. Each detection model must have only class 0='hang'."
+            f"Unexpected model classes: expected only class 0 with a name in {ALLOWED_CLASS_NAMES}, "
+            f"actual={names}. Check the configured weights."
         )
     logger.info("MODEL_READY weights=%s device=%s classes=%s", path, device, names)
     return model, device

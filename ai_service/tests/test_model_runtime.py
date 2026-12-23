@@ -22,7 +22,7 @@ class ModelRuntimeTests(unittest.TestCase):
         self.checkpoint.write_bytes(b"fake checkpoint")
         # No .to(), .names or __call__: exported models must use predict().
         self.model = Mock(spec=["predict"])
-        self.model.predict.return_value = [SimpleNamespace(names={0: "hang"})]
+        self.model.predict.return_value = [SimpleNamespace(names={0: "shelf"})]
         self.cuda = self.enter_patch(patch("torch.cuda.is_available", return_value=True))
         self.load = self.enter_patch(patch("ultralytics.YOLO", return_value=self.model))
         self.tensor_rt = self.enter_patch(patch("shared.model_runtime.importlib.import_module", return_value=Mock()))
@@ -65,6 +65,16 @@ class ModelRuntimeTests(unittest.TestCase):
         self.assertEqual(device, "cpu")
         self.assertEqual(self.model.predict.call_args.kwargs["device"], "cpu")
         self.tensor_rt.assert_not_called()
+
+    def test_hang_engine_is_accepted(self):
+        self.model.predict.return_value = [SimpleNamespace(names={0: "hang"})]
+        model, _ = load_detection_model(self.engine)
+        self.assertIs(model, self.model)
+
+    def test_unknown_class_is_rejected(self):
+        self.model.predict.return_value = [SimpleNamespace(names={0: "qr"})]
+        with self.assertRaisesRegex(ModelConfigurationError, "Unexpected model classes"):
+            load_detection_model(self.engine)
 
     def test_old_two_class_checkpoint_cannot_be_accepted_as_reference_model(self):
         self.model.predict.return_value = [SimpleNamespace(names={0: "hang", 1: "qr"})]

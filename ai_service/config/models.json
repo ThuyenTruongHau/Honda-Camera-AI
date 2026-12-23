@@ -1,0 +1,12 @@
+{
+  "models": {
+    "default": {
+      "weight_path": "weights/model-pt-290426.engine",
+      "batch_size": 4
+    },
+    "Hanam": {
+      "weight_path": "weights/model-pt-290426.engine",
+      "batch_size": 4
+    }
+  }
+}

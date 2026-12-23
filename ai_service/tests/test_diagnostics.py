@@ -74,7 +74,7 @@ class EvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             evidence = DetectionEvidence({"debug_save_snapshots": True, "debug_snapshot_dir": directory})
             frame = np.zeros((480, 640, 3), dtype=np.uint8)
-            evidence.record("../cam1", frame, [[20, 30, 60, 90, .9, 0]], {0: "hang"},
+            evidence.record("../cam1", frame, [[20, 30, 60, 90, .9, 0]], {0: "shelf"},
                             [ROI], {"123": "hang"})
             files = list(Path(directory).rglob("*.jpg"))
             self.assertEqual(len(files), 1)
@@ -93,9 +93,15 @@ class EvidenceTests(unittest.TestCase):
             evidence.record("cam1", np.zeros((720, 1280, 3), dtype=np.uint8), [], {}, [ROI], {"123": "trong"})
         self.assertIn("cam1", evidence.last_image)
 
-    def test_only_confident_hang_covering_roi_marks_occupied(self):
+    def test_model_class_names_map_to_business_labels(self):
+        boxes = [[10, 20, 100, 120, .9, 0]]
+        for name, label in (("hang", "hang"), ("shelf", "hang"), ("qr", "trong")):
+            with self.subTest(name=name):
+                self.assertEqual(labels_for_rois(boxes, {0: name}, [ROI]), {"123": label})
+
+    def test_only_confident_shelf_covering_roi_marks_occupied(self):
         reserved = {**ROI, "name": "10001546"}
-        names = {0: "hang", 1: "unknown"}
+        names = {0: "shelf", 1: "hang"}
         self.assertEqual(labels_for_rois([], names, [ROI, reserved]), {"123": "trong"})
         covering = [10, 20, 100, 120]
         self.assertEqual(labels_for_rois([[*covering, .9, 0]], names, [ROI]), {"123": "hang"})
