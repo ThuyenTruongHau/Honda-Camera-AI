@@ -31,7 +31,8 @@ class ClusterAIService:
         self.http_lock = asyncio.Lock()
         self.ctx = mp.get_context("spawn")
         self.manager = None
-        self.processes, self.commands = [], []
+        self.processes, self.commands, self.events = [], [], []
+        self.sending = set()
         self.assignments, self.stopping, self.rejected = {}, {}, {}
         self.sent, self.tasks = {}, []
         self.running = False
@@ -61,7 +62,6 @@ class ClusterAIService:
         self.authority, self.frames, self.results = [self.manager.dict() for _ in range(3)]
         self.health = self.manager.dict()
         self.camera_health = self.manager.dict()
-        self.events = self.ctx.Queue()
         self.stop_detector = self.ctx.Event()
         self.client = httpx.AsyncClient(base_url=self.settings.cluster_url.rstrip("/"),
                                       timeout=self.settings.cluster_http_timeout)
@@ -112,17 +112,19 @@ class ClusterAIService:
             await asyncio.sleep(self.settings.camera_summary_interval)
 
     def _spawn_capture(self, index=None):
-        commands = self.ctx.Queue()
+        commands, events = self.ctx.Queue(), self.ctx.Queue()
         process = self.ctx.Process(target=capture_process,
-                                   args=(commands, self.events, self.authority, self.frames, self.config, self.camera_health), daemon=True)
+                                   args=(commands, events, self.authority, self.frames, self.config, self.camera_health), daemon=True)
         process.start()
         if index is None:
             self.processes.append(process)
             self.commands.append(commands)
+            self.events.append(events)
         else:
-            old_queue = self.commands[index]
-            old_queue.cancel_join_thread()
-            old_queue.close()
+            for old_queue in (self.commands[index], self.events[index]):
+                old_queue.cancel_join_thread()
+                old_queue.close()
+            self.events[index] = events
             self.processes[index], self.commands[index] = process, commands
 
     def _spawn_detector(self):
@@ -152,15 +154,52 @@ class ClusterAIService:
             self.stopping[cid] = time.monotonic()
             self.commands[record["process"]].put({"action": "STOP", "assignment": record})
 
+    def _process_layout(self, response):
+        # Include OFF groups so toggling a group cannot change anyone else's slots.
+        groups = sorted(set(response.capture_groups) or {str(a.group_id) for a in response.assignments})
+        if not groups:
+            return {}
+        size = len(self.processes)
+        configured = self.settings.capture_group_processes
+        if size < len(groups) or (configured and set(configured) != set(groups)):
+            raise ValueError("Check NUM_PROCESS and CAPTURE_GROUP_PROCESSES against the master catalog")
+        layout = {}
+        start = 0
+        for i, gid in enumerate(groups):
+            count = configured.get(gid, size // len(groups) + (i < size % len(groups)))
+            layout[gid] = range(start, start + count)
+            start += count
+        return layout
+
+    def _capture_inventory(self):
+        # Never read the full video frames for a heartbeat.
+        health = self.camera_health.copy()
+        results = self.results.copy()
+        summary = camera_summary(list(self.assignments.values()), health, results,
+                                 self.settings.cluster_max_frame_age)
+        entries = {}
+        for c in summary["cameras"]:
+            cid, epoch = c["camera_id"], c["assignment_epoch"]
+            stopping = cid in self.stopping
+            entries[cid, epoch] = dict(camera_id=cid, assignment_epoch=epoch, stopping=stopping,
+                                       connected=c["connected"] and not stopping,
+                                       detecting=c["detecting"] and not stopping,
+                                       failed=c.get("status") in ("ERROR", "OPEN_FAILED", "READ_FAILED"))
+        for cid, epoch in self.sending:
+            entries.setdefault((cid, epoch), dict(camera_id=cid, assignment_epoch=epoch, stopping=True))
+        return list(entries.values())
+
     async def reconcile(self, response, started):
         if response.worker_id != self.worker_id or any(a.owner_worker_id != self.worker_id for a in response.assignments):
             raise ValueError("Assignments belong to another worker")
+        layout = self._process_layout(response)
         desired = {a.camera_id: a for a in response.assignments}
         for cid, new in desired.items():
             current = self.assignments.get(cid)
             if (current and new.assignment_epoch == current["assignment_epoch"]
                     and (new.model_id != current.get("model_id", "default")
-                         or new.inference_group_id != current.get("inference_group_id", ""))):
+                         or new.inference_group_id != current.get("inference_group_id", "")
+                         or str(new.group_id) != str(current.get("group_id", 0)))):
                 raise ValueError("Changing camera model/group requires a new assignment epoch")
         for cid, current in list(self.assignments.items()):
             new = desired.get(cid)
@@ -176,7 +215,13 @@ class ClusterAIService:
                                    "model_id": assignment.model_id}
             if cid not in self.assignments:
                 counts = [sum(r["process"] == i for r in self.assignments.values()) for i in range(len(self.processes))]
-                index = min(range(len(counts)), key=lambda i: counts[i])
+                slots = layout[str(assignment.group_id)]
+                if any(r["process"] in slots and str(r.get("group_id", 0)) != str(assignment.group_id)
+                       for r in self.assignments.values()):
+                    # An old session is draining after a master/catalog change.
+                    self.authority.pop(cid, None)
+                    continue
+                index = min(slots, key=lambda i: counts[i])
                 record = assignment.model_dump()
                 record["process"] = index
                 self.assignments[cid] = record
@@ -203,7 +248,8 @@ class ClusterAIService:
                               if owns(self.authority, cid, record["assignment_epoch"]) and cid not in self.stopping]
                     started = time.monotonic()
                     reply = await self.client.post("/cluster/heartbeat", json={
-                        "worker_id": self.worker_id, "ready": self.ready(), "cameras": claims})
+                        "worker_id": self.worker_id, "ready": self.ready(), "cameras": claims,
+                        "captures": self._capture_inventory()})
                     if reply.status_code == 409:
                         self.registered = False
                     reply.raise_for_status()
@@ -249,7 +295,11 @@ class ClusterAIService:
                     payload = build_logic_payload(self.worker_id, batch)
                     if not payload:
                         continue
-                    reply = await self.data_client.post(self.settings.ai_data_url, json=payload)
+                    self.sending.update(pending)
+                    try:
+                        reply = await self.data_client.post(self.settings.ai_data_url, json=payload)
+                    finally:
+                        self.sending.difference_update(pending)
                     reply.raise_for_status()
                     response = reply.json()
                     acknowledgements = response.get("results")
@@ -296,20 +346,21 @@ class ClusterAIService:
             for cid, record in list(self.assignments.items()):
                 if not owns(self.authority, cid, record["assignment_epoch"]):
                     self._stop_camera(cid)
-            while True:
-                try:
-                    event = self.events.get_nowait()
-                except queue.Empty:
-                    break
-                cid, epoch = event["camera_id"], event["assignment_epoch"]
-                current = self.assignments.get(cid)
-                if current and current["assignment_epoch"] == epoch:
-                    if cid in self.stopping or not owns(self.authority, cid, epoch):
-                        self._forget(cid)
-                        self.rejected[cid] = max(self.rejected.get(cid, 0), epoch)
-                    else:
-                        # A capture thread can fail independently of ownership.
-                        self._restart_camera(current)
+            for events in self.events:
+                while True:
+                    try:
+                        event = events.get_nowait()
+                    except queue.Empty:
+                        break
+                    cid, epoch = event["camera_id"], event["assignment_epoch"]
+                    current = self.assignments.get(cid)
+                    if current and current["assignment_epoch"] == epoch:
+                        if cid in self.stopping or not owns(self.authority, cid, epoch):
+                            self._forget(cid)
+                            self.rejected[cid] = max(self.rejected.get(cid, 0), epoch)
+                        else:
+                            # A capture thread can fail independently of ownership.
+                            self._restart_camera(current)
             for index, process in enumerate(self.processes):
                 stuck = any(now - start > self.settings.cluster_camera_stop_timeout and self.assignments[cid]["process"] == index
                             for cid, start in self.stopping.items() if cid in self.assignments)
@@ -388,7 +439,7 @@ class ClusterAIService:
                 if process.is_alive():
                     process.terminate()
                     await asyncio.to_thread(process.join, 3)
-            for commands in self.commands + [self.events]:
+            for commands in self.commands + self.events:
                 commands.cancel_join_thread()
                 commands.close()
             self.manager.shutdown()

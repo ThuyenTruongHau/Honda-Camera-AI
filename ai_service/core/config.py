@@ -27,6 +27,7 @@ class Settings(BaseSettings):
 
     # Camera capture and inference
     num_process: int = 4
+    capture_group_processes: dict[str, int] = Field(default_factory=dict)
     weight_path: str = "weights/ModelHN_170926.engine"
     # Empty keeps the legacy default model from WEIGHT_PATH.
     models_config_path: str = ""
@@ -62,6 +63,10 @@ class Settings(BaseSettings):
             raise ValueError("Cluster AI requires WORKER_ID")
         if self.num_process < 1 or self.target_fps <= 0:
             raise ValueError("NUM_PROCESS and TARGET_FPS must be positive")
+        if self.capture_group_processes and (
+                sum(self.capture_group_processes.values()) != self.num_process
+                or any(n < 1 for n in self.capture_group_processes.values())):
+            raise ValueError("CAPTURE_GROUP_PROCESSES must divide NUM_PROCESS into positive counts")
         if not self.cluster_url.startswith(("http://", "https://")):
             raise ValueError("CLUSTER_URL must be an HTTP(S) base URL")
         if self.ai_data_url and not self.ai_data_url.startswith(("http://", "https://")):

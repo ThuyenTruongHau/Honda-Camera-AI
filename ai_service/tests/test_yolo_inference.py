@@ -29,8 +29,17 @@ def prediction(boxes):
 
 
 class ClusterInferenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Load the inference dependencies before timestamping synthetic frames.
+        import torch
+        import ultralytics
+
     def setUp(self):
         self.stop = threading.Event()
+        timeout = threading.Timer(10, self.stop.set)
+        timeout.start()
+        self.addCleanup(timeout.cancel)
         self.health = {}
         self.results = {}
         self.authority = {f"cam{i}": {"epoch": 2, "deadline": time.monotonic() + 30} for i in range(2)}

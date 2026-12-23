@@ -46,13 +46,20 @@ class InferenceGroup(BaseModel):
     model_id: str = Field(min_length=1, max_length=128)
 
 
-def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024 * 1024):
+def read_catalog(path, max_bytes=8 * 1024 * 1024):
     target = service_path(path)
     with target.open("rb") as source:
         raw = source.read(max_bytes + 1)
     if len(raw) > max_bytes:
         raise ValueError("Camera config exceeds configured file size limit")
-    data = json.loads(raw.decode("utf-8-sig"))
+    return json.loads(raw.decode("utf-8-sig"))
+
+
+def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024 * 1024):
+    return validate_catalog(read_catalog(path, max_bytes), max_cameras, max_rois)
+
+
+def validate_catalog(data, max_cameras=1000, max_rois=256, *, include_disabled=False):
     groups, version = {}, 1
     if isinstance(data, dict):
         version = data.get("schema_version")
@@ -94,12 +101,14 @@ def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024
             raise ValueError("Inference groups require schema_version=2")
         if len(camera.roi) > max_rois:
             raise ValueError("Camera exceeds configured ROI count limit")
-        if not camera.enabled:
+        if not camera.enabled and not include_disabled:
             continue
-        names = {roi.name for roi in camera.roi}
-        if len(names) != len(camera.roi) or positions.intersection(names):
-            raise ValueError("Enabled cameras must have globally unique ROI position names")
-        positions.update(names)
+        if camera.enabled:
+            names = {roi.name.removeprefix("start_") if roi.name.startswith("start_")
+                     else roi.name.removeprefix("end_") for roi in camera.roi}
+            if len(names) != len(camera.roi) or positions.intersection(names):
+                raise ValueError("Enabled cameras must have globally unique ROI position names")
+            positions.update(names)
         value = camera.model_dump(exclude={"camera_id"})
         value["model_id"] = groups[camera.inference_group_id] if version == 2 else "default"
         value["_id"] = cid

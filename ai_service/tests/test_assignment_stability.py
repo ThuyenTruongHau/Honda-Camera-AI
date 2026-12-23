@@ -33,7 +33,7 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
         service.camera_health = {("cam1", 2): {"status": "STREAMING"}}
         service.health = {"ready": True, "busy_since": 0}
         service.model_started = time.monotonic()
-        service.events = queue.Queue()
+        service.events = [queue.Queue()]
         service.commands = [queue.Queue()]
         service.processes = [Mock()]
         service.detector = Mock()
@@ -138,7 +138,7 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unexpected_capture_thread_exit_restarts_locally(self):
         service = self.service()
-        service.events.put({"camera_id": "cam1", "assignment_epoch": 2, "status": "STOPPED"})
+        service.events[0].put({"camera_id": "cam1", "assignment_epoch": 2, "status": "STOPPED"})
         await self.watchdog_once(service)
         self.assertEqual(service.commands[0].get_nowait()["action"], "START")
         self.assertTrue(owns(service.authority, "cam1", 2))
@@ -148,7 +148,7 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
     async def test_capture_recovery_does_not_restart_revoked_camera(self):
         service = self.service()
         service._stop_camera("cam1")
-        service.events.put({"camera_id": "cam1", "assignment_epoch": 2, "status": "STOPPED"})
+        service.events[0].put({"camera_id": "cam1", "assignment_epoch": 2, "status": "STOPPED"})
         await self.watchdog_once(service)
         self.assertNotIn("cam1", service.assignments)
         self.assertFalse(owns(service.authority, "cam1", 2))
@@ -181,6 +181,66 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
         await service.reconcile(response, time.monotonic())
         self.assertTrue(owns(service.authority, "cam1", 2))
         self.assertTrue(service.commands[0].empty())
+
+    async def test_group_switch_does_not_mix_processes_or_restart_other_group(self):
+        worker = self.service()
+        worker.assignments["cam1"]["group_id"] = "HaNam"
+        worker.commands = [queue.Queue() for _ in range(4)]
+        worker.events = [queue.Queue() for _ in range(4)]
+        worker.processes = [Mock() for _ in range(4)]
+        base = {k: v for k, v in worker.assignments["cam1"].items() if k != "process"}
+        cams = [base, dict(base, camera_id="cam2"), dict(base, camera_id="cam3", group_id="MSWE"),
+                dict(base, camera_id="cam4", group_id="MSWE")]
+
+        async def apply(items):
+            response = AssignmentResponse(worker_id="AI-01", server_time=time.time(),
+                                          capture_groups=["MSWE", "HaNam"], assignments=items)
+            await worker.reconcile(response, time.monotonic())
+
+        await apply(cams)
+        self.assertEqual([worker.assignments[c["camera_id"]]["process"] for c in cams], [0, 1, 2, 3])
+        for channel in worker.commands[1:]:
+            self.assertEqual(channel.get_nowait()["action"], "START")
+        worker.results["cam3", 2] = {"captured_at": time.time(), "points": {"456": {"label": "hang", "group_id": "MSWE"}}}
+        await apply(cams[:2])
+        self.assertNotIn(("cam3", 2), worker.results)
+        self.assertEqual(set(worker.authority), {"cam1", "cam2"})
+        self.assertEqual([q.get_nowait()["action"] for q in worker.commands[2:]], ["STOP", "STOP"])
+        worker.stopping["cam3"] -= worker.settings.cluster_camera_stop_timeout + 1
+        worker.processes[2].is_alive.side_effect = [True, True, False]
+        worker.events[3].put(dict(camera_id="cam4", assignment_epoch=2))
+        with patch.object(worker, "_spawn_capture") as restart:
+            await self.watchdog_once(worker)
+            restart.assert_called_once_with(2)
+        for i in (0, 1):
+            worker.processes[i].terminate.assert_not_called()
+            self.assertTrue(worker.commands[i].empty())
+        self.assertEqual(set(worker.assignments), {"cam1", "cam2"})
+        self.assertEqual(worker._capture_inventory()[0]["assignment_epoch"], 2)
+
+    async def test_revocation_excludes_stale_result_in_mixed_batch(self):
+        worker = self.service()
+        worker.results["revoked", 1] = {"camera_id": "revoked", "assignment_epoch": 1,
+            "captured_at": time.time(), "points": {"987": {"label": "hang", "group_id": "MSWE"}}}
+
+        def deliver(request):
+            self.assertEqual(json.loads(request.content), {"123": {"label": "hang", "group_id": "AF"}})
+            worker._stop_camera("cam1")
+            worker._forget("cam1")
+            self.assertTrue(worker._capture_inventory()[0]["stopping"])
+            return httpx.Response(200, json={"status": "success"})
+
+        async def finish(_):
+            worker.running = False
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(deliver)) as client:
+            worker.data_client = client
+            with patch("services.cluster_runtime.asyncio.sleep", side_effect=finish):
+                await worker._report_loop()
+        self.assertIsNone(worker.delivery_error)
+        self.assertIsNotNone(worker.last_delivery_ok)
+        self.assertEqual(worker._capture_inventory(), [])
+        self.assertEqual(worker.sent, {})
 
     async def test_slow_delivery_does_not_block_heartbeat_while_detector_is_unready(self):
         service = self.service()

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Quản lý nhóm · Camera Cluster</title>
+  <link rel="stylesheet" href="/roi/assets/groups.css">
+  <script defer src="/roi/assets/groups.js"></script>
+</head>
+<body>
+<header>
+  <nav>
+    <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg>Camera Cluster</span>
+    <a aria-current="page" href="/groups">Quản lý nhóm</a><a href="/roi">ROI &amp; RTSP</a>
+    <button id="backup">Sao lưu SQLite</button>
+  </nav>
+</header>
+<main>
+  <div class="title">
+    <h1>Nhóm camera</h1>
+    <div class="meta"><span id="database">SQLite</span><span id="updated">Đang kết nối…</span></div>
+  </div>
+  <p id="notice" role="status" hidden></p>
+  <p id="error" role="alert" hidden></p>
+  <section class="summary panel" aria-label="Tổng quan">
+    <div>Tổng camera<strong id="total">–</strong></div>
+    <div>Đang nhận diện<strong id="detecting">–</strong></div>
+    <div>Đã tắt theo nhóm<strong id="disabled">–</strong></div>
+    <div>Máy AI online<strong id="workers">–</strong></div>
+  </section>
+  <div id="cards"></div>
+  <template id="card">
+    <article class="panel">
+      <div class="line"><h2></h2><span class="badge"></span></div>
+      <p class="stats"></p>
+      <div class="numbers">
+        <div>Đã phân công<strong></strong></div>
+        <div>Có hình<strong></strong></div>
+        <div>Nhận diện<strong></strong></div>
+      </div>
+      <p class="progress"></p>
+      <div class="line actions"><a>Chỉnh ROI &amp; RTSP ↗</a><button></button></div>
+    </article>
+  </template>
+  <p class="note">Khi Camera Cluster khởi động lại, tất cả nhóm sẽ tự bật. Các camera đã tắt riêng trong cấu hình vẫn giữ nguyên.</p>
+  <section class="panel history">
+    <div class="line"><h2>Lịch sử cấu hình</h2><button id="reload">Làm mới</button></div>
+    <div class="scroll"><table><thead><tr><th>Thời gian</th><th>Thao tác</th><th>Đối tượng</th><th>Phiên bản</th></tr></thead>
+    <tbody id="history"></tbody></table></div>
+  </section>
+</main>
+<dialog id="confirm"><form method="dialog">
+  <h2 id="question"></h2><p id="description"></p>
+  <div class="line"><button value="cancel" autofocus>Hủy</button><button value="ok" id="accept">Xác nhận</button></div>
+</form></dialog>
+</body>
+</html>

@@ -1,6 +1,7 @@
-"""ROI changes use real catalog files and simulated AI heartbeats, without live cameras."""
+"""ROI changes use a temporary SQLite catalog and simulated AI heartbeats, without live cameras."""
 import asyncio
 import json
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +11,8 @@ import cv2
 import httpx
 import numpy as np
 
-from core.camera_catalog import load_camera_catalog
+from core.camera_catalog import read_catalog
+from repositories.camera_repository import CameraDatabase, copy_database
 from core.config import Settings
 from main import app
 from repositories.cluster_repository import RamClusterRepository
@@ -36,12 +38,16 @@ class RoiEditorTests(unittest.IsolatedAsyncioTestCase):
         self.raw = (json.dumps(self.data, ensure_ascii=False, indent=2) + "\n").encode("utf-8-sig")
         self.path.write_bytes(self.raw)
         settings = Settings(_env_file=None, cluster_camera_config_path=str(self.path), cluster_recovery_delay=0)
+        settings.cluster_database_path = str(self.path.with_suffix(".db"))
+        self.db = CameraDatabase(settings)
+        self.db.create(read_catalog(self.path))
+        cameras, groups = self.db.boot()
         self.now = 1000
-        self.runtime = ClusterRuntime(RamClusterRepository(load_camera_catalog(str(self.path))),
-                                      settings, clock=lambda: self.now)
+        self.runtime = ClusterRuntime(RamClusterRepository(cameras),
+                                      settings, clock=lambda: self.now, database=self.db, groups=groups)
         await self.runtime.start(background=False)
         self.addAsyncCleanup(self.runtime.stop)
-        for name, value in [("api.roi.get_runtime", self.runtime), ("services.roi_editor.BACKUPS", self.backups)]:
+        for name, value in [("api.roi.get_runtime", self.runtime), ("api.cluster.get_runtime", self.runtime)]:
             proxy = patch(name, return_value=value) if name.endswith("get_runtime") else patch(name, value)
             proxy.start()
             self.addCleanup(proxy.stop)
@@ -79,15 +85,19 @@ class RoiEditorTests(unittest.IsolatedAsyncioTestCase):
         again = await self.client.put(API + "/a", json=dict(self.edit, revision=result.json()["revision"]))
         self.assertEqual(again.json()["status"], "confirmed")
         self.assertEqual((await repo.get_camera("a"))["assignment_epoch"], new[0]["assignment_epoch"])
-        self.assertEqual(len(list(self.backups.iterdir())), 1)
+        self.assertFalse(self.backups.exists())
 
     async def test_unassigned_camera_backup_restart_and_preservation(self):
         response = await self.client.put(API + "/a", json=self.edit)
         self.assertEqual(response.json()["status"], "unassigned")
-        self.assertEqual(next(self.backups.iterdir()).read_bytes(), self.raw)
-        self.data["cameras"][0]["roi"] = self.edit["roi"]
-        self.assertEqual(json.loads(self.path.read_bytes()), self.data)
-        reloaded = load_camera_catalog(str(self.path))
+        self.assertEqual(self.path.read_bytes(), self.raw)
+        self.assertFalse(self.backups.exists())
+        backup = self.db.backup()
+        settings = self.runtime.config.model_copy(update={"cluster_database_path": str(self.path.parent / "restored.db")})
+        restored = CameraDatabase(settings)
+        copy_database(backup, restored.path)
+        self.assertEqual(restored.export(), self.db.export())
+        reloaded, _ = restored.boot()
         self.assertEqual(reloaded, await self.runtime.repo.load_catalog())
         self.assertEqual(reloaded[0]["roi"], self.runtime.catalog["a"]["roi"])
         self.assertEqual((await self.runtime.repo.get_camera("a"))["assignment_epoch"], 0)
@@ -96,16 +106,44 @@ class RoiEditorTests(unittest.IsolatedAsyncioTestCase):
         a, b = await asyncio.gather(self.client.put(API + "/a", json=self.edit),
                                     self.client.put(API + "/a", json=dict(self.edit, roi=[dict(BOX, x1=19)])))
         self.assertEqual(sorted([a.status_code, b.status_code]), [200, 409])
-        self.assertEqual(load_camera_catalog(str(self.path))[0]["roi"], self.runtime.catalog["a"]["roi"])
+        self.assertEqual(self.db.export()["cameras"][0]["roi"], self.runtime.catalog["a"]["roi"])
 
     async def test_external_edits_and_io_failure(self):
-        with patch("services.roi_editor.os.replace", side_effect=PermissionError):
+        with patch.object(self.db, "edit", side_effect=sqlite3.OperationalError):
             response = await self.client.put(API + "/a", json=self.edit)
-        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.status_code, 503)
         self.assertEqual(self.path.read_bytes(), self.raw)
         self.assertEqual(self.runtime.catalog["a"]["roi"], [BOX])
-        self.path.write_bytes(self.raw.replace(b'"123"', b'"987"'))
+        self.db.edit("a", 1, [dict(BOX, name="987")], None)
         self.assertEqual((await self.client.put(API + "/a", json=self.edit)).status_code, 409)
+
+    async def test_rtsp_only_keeps_roi_and_rotates_one_epoch(self):
+        await self.runtime.register(RegisterRequest(worker_id="AI"))
+        await self.beat([])
+        await self.runtime.tick()
+        before = await self.runtime.repo.list_cameras()
+        edit = {"revision": self.camera["revision"], "rtsp": "rtsps://user:secret2@offline.test:554/stream"}
+        result = await self.client.put(API + "/a", json=edit)
+        self.assertEqual(result.status_code, 200, result.text)
+        self.assertNotIn("secret", result.text)
+        self.assertEqual(self.db.export()["cameras"][0]["camera_path"], edit["rtsp"])
+        self.assertEqual(self.runtime.catalog["a"]["roi"], [BOX])
+        after = await self.runtime.repo.list_cameras()
+        self.assertEqual(after[1], before[1])
+        self.assertEqual(after[0], dict(before[0], assignment_epoch=before[0]["assignment_epoch"] + 1))
+        self.assertEqual((await self.client.put(API + "/a", json=self.edit)).status_code, 409)
+        for path in ["http://secret@invalid", "rtsp://", "rtsp://host:bad", "rtsp://host/invalid path"]:
+            result = await self.client.put(API + "/a", json={"revision": (await self.client.get(API + "/a/status")).json()["revision"], "rtsp": path})
+            self.assertEqual(result.status_code, 422)
+            self.assertNotIn("secret", result.text)
+
+    async def test_disabled_group_can_edit_but_never_open(self):
+        await self.client.put("/cluster/groups/AE5", json={"enabled": False, "expected_version": 1})
+        result = await self.client.put(API + "/a", json=dict(self.edit, rtsp="rtsp://camera.invalid/new"))
+        self.assertEqual(result.json()["status"], "disabled")
+        self.assertEqual((await self.client.get(API + "/a/snapshot")).status_code, 409)
+        self.assertEqual(self.db.export()["cameras"][0]["roi"], self.edit["roi"])
+        self.assertEqual(self.runtime.catalog["a"]["camera_path"], "rtsp://camera.invalid/new")
 
     async def test_invalid_edits(self):
         for rows in ([], [BOX, BOX], [dict(BOX, x1=640)], [dict(BOX, x1=1.5)], [dict(BOX, y1=2, y2=2)],

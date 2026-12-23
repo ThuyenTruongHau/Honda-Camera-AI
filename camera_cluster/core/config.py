@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     app_debug: bool = False
     log_level: str = "INFO"
     cluster_camera_config_path: str = "config/cameras.json"
+    cluster_database_path: str = Field(default="runtime/camera_cluster.db", min_length=1)
     cluster_boot_state_path: str = "runtime/cluster_boot.json"
     cluster_max_cameras: int = Field(default=1000, ge=1)
     cluster_max_rois_per_camera: int = Field(default=256, ge=1)

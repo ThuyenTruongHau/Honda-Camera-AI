@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from core.camera_catalog import SERVICE_ROOT
 from services.cluster_runtime import ClusterError, get_runtime
-from services.roi_editor import revision, save_regions
+from services.roi_editor import revision, save_camera, masked_rtsp
 
 router = APIRouter(tags=["ROI"])
 slots = threading.BoundedSemaphore(2)
@@ -31,7 +31,14 @@ class Rectangle(BaseModel):
 class Edit(BaseModel):
     model_config = ConfigDict(extra="forbid")
     revision: str = Field(pattern=r"^[a-f0-9]{64}$")
-    roi: list[Rectangle] = Field(min_length=1)
+    roi: list[Rectangle] | None = Field(default=None, min_length=1)
+    rtsp: str | None = Field(default=None, min_length=1, max_length=4096, repr=False)
+
+    @model_validator(mode="after")
+    def not_empty(self):
+        if self.roi is None and self.rtsp is None:
+            raise ValueError("Missing camera changes")
+        return self
 
 
 async def ready(response: Response):
@@ -47,6 +54,8 @@ async def ready(response: Response):
 async def camera(camera_id: str, runtime=Depends(ready)):
     if camera_id not in runtime.catalog:
         raise HTTPException(404, "Không tìm thấy camera.")
+    if camera_id in runtime.groups.disabled:
+        raise HTTPException(404, "Camera đã bị tắt trong catalog.")
     return runtime.catalog[camera_id]
 
 
@@ -66,8 +75,9 @@ def editor_regions(regions):
 async def cameras(runtime=Depends(ready)):
     return {"max_rois": runtime.config.cluster_max_rois_per_camera,
             "cameras": [dict(camera_id=cid, camera_name=c["camera_name"], group_id=c["group_id"],
-                             roi=editor_regions(c["roi"]), revision=revision(c["roi"]))
-                        for cid, c in runtime.catalog.items()]}
+                             roi=editor_regions(c["roi"]), revision=revision(c),
+                             enabled=runtime.groups.active(cid), rtsp_display=masked_rtsp(c["camera_path"]))
+                        for cid, c in runtime.catalog.items() if cid not in runtime.groups.disabled]}
 
 
 def snapshot_jpeg(url):
@@ -91,7 +101,9 @@ def snapshot_jpeg(url):
 
 
 @router.get("/api/roi/cameras/{camera_id}/snapshot", response_class=Response)
-def snapshot(source=Depends(camera)):
+def snapshot(source=Depends(camera), runtime=Depends(ready)):
+    if not runtime.groups.active(source["camera_id"]):
+        raise HTTPException(409, "Nhóm đang tắt. Không mở luồng RTSP.")
     if not source["camera_path"].lower().startswith(("rtsp://", "rtsps://")):
         raise HTTPException(422, "Camera chưa cấu hình RTSP.")
     if not slots.acquire(blocking=False):
@@ -109,16 +121,15 @@ def snapshot(source=Depends(camera)):
 
 @router.put("/api/roi/cameras/{camera_id}")
 async def save(camera_id: str, edit: Edit, runtime=Depends(ready), source=Depends(camera)):
-    regions = [r.model_dump() for r in edit.roi]
-    try:
-        status = await save_regions(runtime, camera_id, edit.revision, regions)
-    except ClusterError as exc:
-        raise HTTPException(exc.status, exc.message) from exc
-    return {"revision": revision(regions), "status": status}
+    regions = [r.model_dump() for r in edit.roi] if edit.roi is not None else None
+    return await runtime.groups.write(save_camera, runtime, camera_id, edit.revision, regions, edit.rtsp)
 
 
 @router.get("/api/roi/cameras/{camera_id}/status")
 async def status(camera_id: str, runtime=Depends(ready), source=Depends(camera)):
     async with runtime.control:
         row = await runtime.repo.get_camera(camera_id)
-        return {"revision": revision(source["roi"]), "status": runtime.roi_status(row)}
+        capture = runtime.groups.observation(row, runtime.clock())
+        return {"revision": revision(source), "status": runtime.roi_status(row),
+                "failed": bool(capture and capture.failed),
+                "connected": bool(capture and capture.connected)}

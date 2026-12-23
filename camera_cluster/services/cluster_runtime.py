@@ -4,22 +4,20 @@ import logging
 import time
 from collections import Counter
 from repositories.cluster_repository import RamClusterRepository
-from core.camera_catalog import load_camera_catalog, service_path
+from core.camera_catalog import service_path
+from repositories.camera_repository import CameraDatabase
+from services.group_control import ClusterError, GroupControl
 from core.local_master_session import LocalMasterSession
 
 
-class ClusterError(Exception):
-    def __init__(self, status, message):
-        self.status, self.message = status, message
-        super().__init__(message)
-
-
 class ClusterRuntime:
-    def __init__(self, repository, settings, clock=time.time, startup_delay=0):
+    def __init__(self, repository, settings, clock=time.time, startup_delay=0, database=None, groups=None):
         self.repo, self.config, self.clock = repository, settings, clock
         self.catalog, self.workers = {}, {}
         self.control = asyncio.Lock()
-        self.roi_lock = asyncio.Lock()
+        self.groups = GroupControl(self, database, groups)
+        self.eligible = set()
+        self.balancing = False
         self.confirmed_epochs = {}
         self.master_until = 0.0
         self.healthy = False
@@ -40,6 +38,9 @@ class ClusterRuntime:
 
     async def _revoke(self, row, reason):
         # Keep the old expiry as the handover barrier. Never issue an overlapping lease.
+        # A group can be switched off while a rebalance/re-registration is draining.
+        if row["owner_worker_id"] and row["lease_expires_at"] > self.clock():
+            self.groups.pending[row["camera_id"]] = (row["owner_worker_id"], row["lease_expires_at"])
         row["owner_worker_id"] = None
         await self._save_camera(row, reason)
 
@@ -52,6 +53,7 @@ class ClusterRuntime:
                 raise ValueError("Camera IDs must be unique")
             self.catalog[cid] = {k: v for k, v in raw.items() if k not in ("_id", "enabled")}
             self.catalog[cid]["camera_id"] = cid
+            self.groups.add(raw)
             await self._save_camera({
                 "camera_id": cid, "owner_worker_id": None,
                 "assignment_epoch": self.repo.epoch_base,
@@ -64,6 +66,8 @@ class ClusterRuntime:
 
     async def stop(self):
         self.healthy = False
+        if self.groups.writes:
+            await asyncio.gather(*self.groups.writes, return_exceptions=True)
         if self.task:
             self.task.cancel()
             try:
@@ -121,10 +125,12 @@ class ClusterRuntime:
                           online_since=previous_online if previous_online is not None else now,
                           ready_since=(previous_ready if previous_ready is not None else now) if data.ready else None)
             claims = {(c.camera_id, c.assignment_epoch) for c in data.cameras}
+            self.groups.observe(data, now)
             for row in await self.repo.list_cameras():
                 # Runtime readiness is diagnostic; a live worker keeps its leases
                 # while recovering inference/capture locally.
                 if (row["owner_worker_id"] == data.worker_id
+                        and self.groups.active(row["camera_id"])
                         and row["lease_expires_at"] > now
                         and (row["camera_id"], row["assignment_epoch"]) in claims):
                     self.confirmed_epochs[row["camera_id"]] = row["assignment_epoch"]
@@ -133,37 +139,40 @@ class ClusterRuntime:
             return await self._response(data.worker_id)
 
     def roi_status(self, row):
+        if not self.groups.active(row["camera_id"]):
+            return "disabled"
         if row["owner_worker_id"] is None or row["lease_expires_at"] <= self.clock():
             return "unassigned"
         if self.confirmed_epochs.get(row["camera_id"]) == row["assignment_epoch"]:
             return "confirmed"
         return "waiting"
 
-    async def apply_roi(self, cid, regions, commit):
-        # The caller serializes edits. File validation and backups run outside control.
+    async def apply_camera(self, cid, changes):
+        # Database work finished outside control. Read the current owner under lock.
         async with self.control:
-            self.require_ready()
             row = await self.repo.get_camera(cid)
-            assigned = self.roi_status(row) != "unassigned"
+            assigned = self.roi_status(row) in ("confirmed", "waiting")
             if assigned:
                 # Keep the same worker and expiry. Only a claim for the new epoch
                 # can renew the lease. Never reset the handover barrier.
                 row["assignment_epoch"] += 1
                 self.repo.validate_camera(row)
             source = next(camera for camera in self.repo.catalog if camera["_id"] == cid)
-            commit()
-            self.catalog[cid]["roi"] = regions
-            source["roi"] = regions
+            self.catalog[cid].update(changes)
+            source.update(changes)
             if assigned:
-                await self._save_camera(row, "roi_updated")
+                await self._save_camera(row, "camera_updated")
             return self.roi_status(row)
 
     async def _response(self, worker_id):
         now = self.clock()
         assignments = [dict(self.catalog[row["camera_id"]], **row)
                        for row in await self.repo.list_cameras()
-                       if row["owner_worker_id"] == worker_id and row["lease_expires_at"] > now]
+                       if row["owner_worker_id"] == worker_id and row["lease_expires_at"] > now
+                       and self.groups.active(row["camera_id"])]
         return {"worker_id": worker_id, "server_time": self.clock(),
+                "capture_groups": sorted(gid for gid, ids in self.groups.members.items()
+                                         if any(cid not in self.groups.disabled for cid in ids)),
                 "heartbeat_interval": self.config.cluster_heartbeat_interval, "assignments": assignments}
 
     async def tick(self):
@@ -175,7 +184,13 @@ class ClusterRuntime:
                               if w["last_seen"] + self.config.cluster_lease_seconds > now
                               and w["online_since"] is not None
                               and now - w["online_since"] >= self.config.cluster_recovery_delay)
-            rows = await self.repo.list_cameras()
+            rows = [r for r in await self.repo.list_cameras() if self.groups.active(r["camera_id"])]
+            # A smaller catalog alone must never displace a healthy camera.
+            # Rebalance only after a worker joins/recovers, across as many ticks
+            # as needed to respect the existing movement budget.
+            if self.eligible != set(eligible):
+                self.balancing = bool(set(eligible) - self.eligible)
+                self.eligible = set(eligible)
             for row in rows:
                 if row["owner_worker_id"] is not None and row["lease_expires_at"] <= now:
                     await self._revoke(row, "lease_expired")
@@ -187,14 +202,14 @@ class ClusterRuntime:
             for row in sorted(rows, key=lambda r: r["camera_id"]):
                 if row["owner_worker_id"] is not None or row["lease_expires_at"] > now:
                     continue
-                candidates = [w for w in eligible if counts[w] < targets[w]]
-                if not candidates:
-                    break
-                target = min(candidates, key=lambda w: (counts[w], w))
+                target = min(eligible, key=lambda w: (counts[w], w))
+                self.groups.pending.pop(row["camera_id"], None)
                 row.update(owner_worker_id=target, assignment_epoch=row["assignment_epoch"] + 1,
                            lease_expires_at=now + self.config.cluster_lease_seconds)
                 await self._save_camera(row, "assigned")
                 counts[target] += 1
+            if not self.balancing:
+                return
             budget = self.config.cluster_rebalance_batch
             for row in sorted(rows, key=lambda r: r["camera_id"], reverse=True):
                 owner = row["owner_worker_id"]
@@ -203,7 +218,7 @@ class ClusterRuntime:
                 await self._revoke(row, "rebalance")
                 counts[owner] -= 1
                 budget -= 1
-
+            self.balancing = any(counts[w] > targets[w] for w in eligible)
 
     async def state(self):
         async with self.control:
@@ -227,13 +242,22 @@ async def start_runtime(settings, *, clock=time.time, background=True):
     global _runtime
     if service_path(settings.cluster_camera_config_path) == service_path(settings.cluster_boot_state_path):
         raise ValueError("Camera config and boot state must use different files")
-    cameras = await asyncio.to_thread(load_camera_catalog, settings.cluster_camera_config_path,
-                                     settings.cluster_max_cameras, settings.cluster_max_rois_per_camera)
+    database = CameraDatabase(settings)
+    if database.path in (service_path(settings.cluster_camera_config_path), service_path(settings.cluster_boot_state_path)):
+        raise ValueError("Database, import source and boot state must use different paths")
+    if not database.path.is_file():
+        raise RuntimeError("Missing SQLite catalog. Run python catalog_cli.py import before starting the master.")
     session = LocalMasterSession(settings.cluster_boot_state_path)
     session.open()
+    try:
+        cameras, groups = await asyncio.to_thread(database.boot)
+    except BaseException:
+        session.close()
+        raise
     runtime = ClusterRuntime(RamClusterRepository(cameras, epoch_base=session.epoch_base,
                                                  history_limit=settings.cluster_history_limit),
-                             settings, clock=clock, startup_delay=settings.cluster_lease_seconds)
+                             settings, clock=clock, startup_delay=settings.cluster_lease_seconds,
+                             database=database, groups=groups)
     runtime.local_session = session
     try:
         await runtime.start(background=background)

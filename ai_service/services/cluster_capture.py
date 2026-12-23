@@ -106,7 +106,7 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
             except Exception as exc:
                 # Never put a stream URL or credentials in diagnostic messages.
                 update("ERROR", error_type=type(exc).__name__)
-                logger.error("RTSP_ERROR camera_id=%s epoch=%s error_type=%s reason=%s", cid, epoch, type(exc).__name__, exc)
+                logger.error("RTSP_ERROR camera_id=%s epoch=%s error_type=%s", cid, epoch, type(exc).__name__)
                 if cap is not None:
                     cap.release()
                     cap = None

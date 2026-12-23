@@ -15,7 +15,16 @@ class CameraClaim(Contract):
     assignment_epoch: int = Field(ge=1)
 
 
+class CaptureStatus(CameraClaim):
+    connected: bool = False
+    detecting: bool = False
+    stopping: bool = False
+    failed: bool = False
+
+
 class HeartbeatRequest(RegisterRequest):
     # Inference health only; camera ownership follows heartbeats and leases.
     ready: bool
     cameras: list[CameraClaim] = Field(default_factory=list, max_length=10000)
+    # Full inventory, including sessions still stopping or finishing an HTTP send.
+    captures: list[CaptureStatus] | None = Field(default=None, max_length=10000)

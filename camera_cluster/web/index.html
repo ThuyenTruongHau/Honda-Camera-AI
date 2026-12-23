@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cấu hình ROI camera</title>
+  <title>ROI &amp; RTSP · Camera Cluster</title>
   <link rel="stylesheet" href="/roi/assets/editor.css">
   <script defer src="/roi/assets/editor.js"></script>
 </head>
@@ -21,7 +21,7 @@
 </svg>
 <header><div class="wrap">
   <div class="brand"><svg aria-hidden="true"><use href="#focus"/></svg></div>
-  <h1>Cấu hình ROI</h1><span class="divider"></span><span class="sub">Camera Cluster</span>
+  <h1>ROI &amp; RTSP</h1><span class="divider"></span><a href="/groups">Quản lý nhóm</a>
   <span id="summary"></span>
 </div></header>
 <main class="wrap">
@@ -43,6 +43,12 @@
     <div class="help"><svg aria-hidden="true"><use href="#focus"/></svg><span id="hint">Chọn một camera để bắt đầu.</span><button id="cancelDraw" hidden>Hủy vẽ</button></div>
   </section>
   <aside class="panel inspector">
+    <section class="stream">
+      <h2>Kết nối RTSP</h2>
+      <div id="address"></div>
+      <label for="rtsp">URL mới · Để trống để giữ nguyên</label>
+      <input type="password" id="rtsp" autocomplete="new-password" maxlength="4096" placeholder="rtsp:// hoặc rtsps://" disabled>
+    </section>
     <div class="bar"><h2>Vùng ROI <span class="count" id="count"></span></h2>
       <button id="add" disabled><svg aria-hidden="true"><use href="#plus"/></svg>Thêm ROI</button>
     </div>

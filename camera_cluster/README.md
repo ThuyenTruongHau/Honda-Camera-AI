@@ -9,7 +9,7 @@ flowchart LR
     CAM["Camera RTSP"] --> AI["Bốn máy AI<br/>ai_service: đọc camera + detect"]
     subgraph MASTER["Máy master"]
         CC["camera_cluster :8002<br/>Quản lý, chia camera"]
-        CFG["config/cameras.json"] --> CC
+        CFG["SQLite · runtime/camera_cluster.db"] --> CC
         LS["logic_service :8001<br/>Nhận điểm, xử lý nghiệp vụ, robot"]
     end
     AI <-->|"Đăng ký / heartbeat / assignment"| CC
@@ -28,20 +28,20 @@ camera_cluster và logic_service là hai process, có môi trường/config riê
 | assignment_epoch | Lượt cấp quyền, tăng mỗi lần cấp |
 | lease_expires_at | Hạn quyền; khi owner=null vẫn giữ hạn cũ để chờ trước khi cấp lại |
 
-Quyền nằm trong RAM. Catalog được nạp khi khởi động và cho phép cập nhật riêng ROI qua trang quản trị. History là ring buffer có giới hạn. File runtime/cluster_boot.json chỉ giữ generation để không tái sử dụng khoảng epoch sau restart, không lưu detect/task. Giữ file này qua nâng cấp.
+Quyền nằm trong RAM. Catalog, trạng thái nhóm và lịch sử chỉnh sửa nằm trong SQLite. Sự kiện cấp quyền nằm trong bộ nhớ đệm có giới hạn. File runtime/cluster_boot.json chỉ giữ generation để không tái sử dụng khoảng epoch sau restart, không lưu detect/task. Giữ file này qua nâng cấp.
 
 ## Luồng phân chia
 
-1. Nạp JSON khi khởi động; đợi một lease trước khi bắt đầu giao camera.
+1. Đọc SQLite, bật mọi nhóm khi khởi động coordinator và đợi một lease trước khi giao camera. Camera có cờ riêng `enabled=false` vẫn tắt.
 2. AI register bằng worker_id; đăng ký lại thu hồi quyền cũ của worker, giữ hạn lease cũ.
 3. AI heartbeat khoảng 3 giây/lần, báo ready và các cặp camera_id/epoch đang giữ quyền. Chỉ gia hạn claim đúng chủ/epoch và còn lease; `ready` chỉ dùng chẩn đoán inference, không ảnh hưởng gia hạn hoặc quyền nhận camera.
-4. Sau khi heartbeat ổn định 10 giây (`online_since`), AI đủ điều kiện nhận camera. Tick mỗi giây tính target theo số camera, không theo phần cứng/zone. Lỗi detector, timeout inference hoặc thay đổi batch không làm worker mất tư cách nhận camera khi heartbeat vẫn đến.
+4. Sau khi heartbeat ổn định 10 giây (`online_since`), AI đủ điều kiện nhận camera. Mỗi tick cấp camera đủ điều kiện cho máy ít camera nhất. Chỉ cân lại khi có worker mới hoặc quay lại. Lỗi detector, timeout inference hoặc thay đổi batch không làm worker mất tư cách nhận camera khi heartbeat vẫn đến.
 5. Khi AI chết, camera hết lease (mặc định 15 giây) được chia cho các máy còn đủ điều kiện.
 6. Khi AI trở lại, thu hồi một số camera dư trên các chủ khác, chờ hết hạn quyền cũ rồi cấp epoch mới cho máy còn thiếu. Thu hồi tối đa 10 camera dư mỗi tick.
 
 Trong lúc các worker còn heartbeat và số camera không đổi, chuyển trạng thái `ready` không gây cân lại. AI phục hồi detector/capture tại chỗ và tiếp tục claim quyền. Mất kết nối coordinator vẫn phải dừng theo lease; không dùng ping ICMP để xác định service còn sống. Cần cập nhật cả `camera_cluster` và `ai_service` để có đầy đủ hành vi phục hồi này. Nếu runtime inference hỏng kéo dài nhưng worker vẫn heartbeat, camera tiếp tục ở worker đó và thiếu kết quả mới.
 
-300 camera: 75/75/75/75 → 100/100/100 → 75/75/75/75. Catalog mẫu hiện có 74 camera/206 ROI: 19/19/18/18 → 25/25/24 → 19/19/18/18. Không bảo đảm camera trở lại đúng máy đã giữ trước khi lỗi.
+Bật hoặc tắt nhóm giữ nguyên owner và epoch của camera ngoài nhóm khi các máy AI vẫn ổn định. Ví dụ khi tắt MSWE, HaNam giữ nguyên 73 camera dù tải giữa các AI có thể chênh lệch.
 
 ## Nhóm camera và model
 
@@ -51,18 +51,45 @@ Tối đa 5 model khác nhau; nhiều nhóm có thể dùng cùng model. `group_
 
 Mọi máy AI cần file cấu hình model và weights cho các model của hệ thống. Model chỉ nạp khi có camera được giao, giải phóng sau khoảng chờ khi không còn camera dùng. Xem [cấu hình phía AI](../ai_service/README.md#nhiều-model-cho-các-nhóm-camera). Config nhóm/model được nạp khi khởi động; cập nhật trong đợt restart có kiểm soát, bảo toàn generation, không chỉnh nóng hoặc chạy hai coordinator cùng lúc.
 
-## Chỉnh ROI qua trình duyệt
+## Chuyển từ JSON sang SQLite
 
-Trên master, cài các gói trong `requirements.txt` vào môi trường đang chạy coordinator. Đặt `CLUSTER_CAMERA_CONFIG_PATH=config/cameras.multi-model.example.json` trong `.env` để chỉnh đúng catalog nhiều model. Khởi động lại coordinator một lần khi triển khai mã mới. Chỉ chạy một instance. Máy master phải truy cập được RTSP và có quyền ghi vào thư mục cấu hình và `runtime/roi_backups/`.
+Cập nhật đồng bộ một Master và tất cả các AI trong đợt bảo trì. Dừng phiên bản cũ, giữ nguyên `runtime/cluster_boot.json`, file cấu hình và bản mã nguồn cũ. Không mở đồng thời hai coordinator. Đường dẫn các lệnh bên dưới tính từ thư mục `camera_cluster`. Dùng Python trong venv đã cài requirements.
 
-Mở `http://<IP-MASTER>:4445/roi` nếu chạy theo cổng của `START_MASTER.bat`, hoặc `http://<IP-MASTER>:8002/roi` nếu chạy với cổng mặc định. Trang và API cho phép xem ảnh và sửa cấu hình không cần mật khẩu. Chỉ mở cổng cho mạng LAN tin cậy. Bản sao lưu chứa thông tin kết nối camera và cần được bảo vệ như tệp gốc.
+- `CLUSTER_CAMERA_CONFIG_PATH` chọn nguồn import. Với cấu hình nhiều model ở đây, đặt `config/cameras.multi-model.example.json` nếu đúng catalog cần dùng.
+- `CLUSTER_DATABASE_PATH` mặc định là `runtime/camera_cluster.db`. Dùng ổ cục bộ có quyền ghi, gồm cả file WAL/SHM. SQLite có sẵn trong Python.
+- Trên Master chưa có DB, chạy lần lượt các lệnh sau. Chọn **một** nguồn cấu hình đã kiểm tra. Với dữ liệu hiện tại cần đối chiếu 73 HaNam và 38 MSWE, tổng 270 ROI.
 
-1. Chọn camera đang bật để lấy một ảnh 640×480. **Lấy ảnh mới** giữ lại các thay đổi đang chỉnh.
-2. Chọn ROI trong danh sách hoặc trên ảnh. Kéo khung để di chuyển, kéo một góc để đổi kích thước hoặc chọn **Vẽ lại ROI** rồi kéo từ góc này tới góc đối diện. Nhấn Esc để hủy vẽ.
-3. Dùng **Thêm ROI** để vẽ thêm và nhập mã điểm. Mỗi camera cần ít nhất một khung. Mã điểm phải khớp cấu hình logic và duy nhất sau khi bỏ tiền tố `start_` hoặc `end_`. AI bỏ qua mã đặc biệt `10001546`. Đổi mã trong trình chỉnh sửa không sửa cấu hình nghiệp vụ.
-4. Bấm **Lưu và áp dụng**. Server kiểm tra dữ liệu, sao lưu, thay file rồi cập nhật ROI trong RAM. Nếu người khác vừa lưu cùng camera, tải lại trang và đối chiếu trước khi sửa tiếp. Tránh sửa file thủ công trong lúc vận hành.
+```powershell
+python catalog_cli.py check
+python catalog_cli.py import
+```
 
-Camera đang được giao giữ nguyên máy AI và hạn quyền, nhận `assignment_epoch` mới. AI dừng phiên cũ rồi mở lại riêng camera này, thường mất 1–2 nhịp heartbeat cộng thời gian mở RTSP. Trạng thái xác nhận cho biết máy AI đã gửi heartbeat với phiên mới. Kiểm tra log AI nếu cần xác minh luồng đã đọc được ảnh. Camera chưa có chủ nhận ROI mới khi được giao. Không cần khởi động lại sau mỗi lần lưu.
+Import kiểm tra dữ liệu, ghi transaction và đối chiếu kết quả đọc lại. Lệnh từ chối ghi đè DB. Khi đã có DB, bỏ qua import. Sửa JSON sau đó không thay đổi cấu hình đang chạy. Để thay toàn bộ catalog, tạo DB mới bằng `python catalog_cli.py --db runtime/new.db import config/new.json`, đổi đường dẫn DB trong đợt bảo trì và bảo toàn generation.
+
+### Giao diện trên Master
+
+**Mỗi lần khởi động lại camera_cluster đều tự bật toàn bộ nhóm.** Khởi động lại riêng AI không thay đổi trạng thái nhóm. Chỉ mở cổng trong LAN tin cậy. Mọi máy truy cập được cổng đều có thể chỉnh cấu hình, không có đăng nhập. Dùng cổng 4445 theo START_MASTER.bat hoặc cổng được đặt khi chạy uvicorn.
+
+- `/groups` hiển thị trạng thái theo heartbeat sau mỗi 3 giây, xác nhận trước khi đổi trạng thái. Tắt nhóm sẽ thu hồi quyền ngay tại Master. AI ngừng gửi khi nhận phân công mới hoặc hết quyền nếu mất liên lạc. Một request đã phát có thể vẫn đến logic_service. Giao diện theo dõi các phiên còn đang đóng hoặc đang gửi HTTP. Thiếu xác nhận sau hạn lease được đánh dấu cần kiểm tra. Khi bật lại vẫn phải chờ hết lease cũ (tối đa gần 60 giây theo .env hiện tại) rồi chờ có hình.
+- `/roi` cho phép sửa tọa độ 640×480, mã điểm và URL RTSP. Không gửi URL cũ về trình duyệt. Nhập URL mới đầy đủ nếu cần thay đổi, để trống nếu giữ nguyên. Chỉ camera chỉnh sửa được mở lại với epoch mới. URL được kiểm tra cú pháp khi lưu, kết nối thật được kiểm tra khi mở camera. Nhóm tắt vẫn sửa được nhưng không mở luồng để lấy ảnh.
+- Mã điểm phải duy nhất sau khi bỏ tiền tố start_ hoặc end_. AI bỏ qua 10001546. Sửa mã trong ROI không cập nhật map nghiệp vụ.
+- DB lỗi khi đang chạy sẽ không dừng heartbeat. Kiểm tra quyền ghi và dung lượng ổ đĩa nếu lệnh chỉnh sửa trả 503. Khởi động thiếu DB sẽ dừng với lỗi thay vì tạo catalog rỗng.
+
+### Sao lưu, phục hồi và quay lại bản cũ
+
+Chỉ sao lưu thủ công bằng nút **Sao lưu SQLite** hoặc CLI. File nằm trong `backups` cạnh DB, chứa thông tin kết nối camera. Bảo vệ DB, JSON và bản sao lưu, không đưa lên Git hoặc thư mục web. Tên file ví dụ cần thay bằng tên thực.
+
+```powershell
+python catalog_cli.py backup
+python catalog_cli.py export runtime/export.json
+python catalog_cli.py --db runtime/restored.db restore runtime/backups/camera-example.db
+```
+
+Khi phục hồi, dừng coordinator trước khi chuyển `CLUSTER_DATABASE_PATH` sang DB vừa kiểm tra. Backup SQLite giữ lịch sử, export JSON chỉ giữ catalog và cờ riêng từng camera. Để quay lại phiên bản cũ, dừng các service camera, xuất catalog mới nhất, trỏ cấu hình JSON tới file đó, khôi phục đồng bộ mã nguồn Master và các AI, giữ nguyên generation mới nhất. Kiểm tra trạng thái khu trước khi chạy lại.
+
+### Kiểm thử
+
+Tại thư mục service, chạy `python -m unittest discover -s tests` để kiểm tra cả SQLite, sửa ROI/RTSP và 100 chu kỳ bật tắt theo nhóm. Các bài này dùng DB tạm và worker giả. Sau khi triển khai thử, đối chiếu owner, epoch, FPS, CPU, GPU, RAM, thời gian gián đoạn và lỗi RTSP trong 24 giờ. Thử mất một AI rồi cho máy trở lại khi một nhóm tắt.
 
 ## API
 
@@ -72,11 +99,16 @@ Camera đang được giao giữ nguyên máy AI và hạn quyền, nhận `assi
 | POST /cluster/heartbeat | Báo readiness/claim quyền, nhận assignment và gia hạn |
 | GET /cluster/state | Xem bốn trường quyền và worker |
 | GET /health | Health của controller |
-| GET /roi | Trang chỉnh ROI |
+| GET /groups | Trang quản lý nhóm và sao lưu |
+| GET /cluster/groups hoặc /cluster/groups/{id} | Trạng thái, version, số camera và thời gian chờ lease |
+| PUT /cluster/groups/{id} | Gửi `{"enabled":false,"expected_version":1}`. Dùng phiên bản mới nhất. 202 khi đang áp dụng, 409 khi xung đột |
+| GET /cluster/config/history | Lịch sử thay đổi, mặc định 50 bản ghi |
+| POST /cluster/config/backup | Tạo file backup trên Master, trả tên file |
+| GET /roi | Trang chỉnh ROI và RTSP |
 | GET /api/roi/cameras | Camera đang bật, ROI và mã phiên bản nội dung `revision` |
 | GET /api/roi/cameras/{id}/snapshot | Ảnh JPEG 640×480 |
-| PUT /api/roi/cameras/{id} | Gửi `revision` và mảng `roi` của camera, trả 409 khi xung đột |
-| GET /api/roi/cameras/{id}/status | Trả `revision` và trạng thái `unassigned`, `waiting` hoặc `confirmed` |
+| PUT /api/roi/cameras/{id} | Gửi `revision` và ít nhất một trong `roi`, `rtsp`, trả 409 khi xung đột |
+| GET /api/roi/cameras/{id}/status | Trả `revision` và trạng thái `unassigned`, `waiting` `confirmed` hoặc `disabled` |
 
 Control API không yêu cầu token hoặc header `Authorization`. `/ai-data`, `/task-status`, `/request-ai` không tồn tại trên service này. Mỗi WORKER_ID duy nhất toàn hệ thống, một instance/worker. Worker mới đăng ký trực tiếp bằng WORKER_ID, không cần khai báo danh sách token trên coordinator.
 
@@ -86,11 +118,12 @@ Control API không yêu cầu token hoặc header `Authorization`. `/ai-data`, `
 Set-Location D:/Honda-Camera-AI/camera_cluster
 python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Import catalog đúng một lần trước khi chạy như hướng dẫn ở trên.
 ./.venv/Scripts/python.exe -m uvicorn main:app --host 0.0.0.0 --port 8002 --workers 1
 ```
 
-Chỉ copy khi các file cấu hình chưa có, không ghi đè bản vận hành. Đối chiếu camera/ROI thực. Không --reload hoặc chạy nhiều instance. Service không cần GPU/MongoDB/SQLite.
+Chỉ copy khi các file cấu hình chưa có, không ghi đè bản vận hành. Đối chiếu camera/ROI thực. Không --reload hoặc chạy nhiều instance. Service không cần GPU hoặc DB server riêng.
 
 Trên từng AI, cấu hình hai đường độc lập:
 

@@ -27,6 +27,12 @@ button.primary:hover:enabled { background: #04584e }
 input { width: 100%; min-width: 0; padding: 8px 10px; font-variant-numeric: tabular-nums }
 .count { display: inline-block; margin-left: 4px; vertical-align: middle; background: #edf1f5; color: #46596c; padding: 2px 8px; font-size: 12px; border-radius: 6px; font-weight: 600 }
 .sidebar,.inspector { display: flex; flex-direction: column }
+a { color: var(--teal); font-weight: 600; text-decoration: none }
+a:hover { text-decoration: underline }
+.stream { padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 14px }
+.stream label { font-size: 12px; color: var(--muted) }
+#address { font: 13px/1.6 Consolas, monospace; margin: 6px 0 12px; overflow-wrap: anywhere }
+#rtsp { margin-top: 4px }
 .sidebar { padding: 20px 12px 12px }
 .sidebar h2 { padding: 3px 6px }
 .search { position: relative; margin: 13px 3px 10px }

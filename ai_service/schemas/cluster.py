@@ -25,3 +25,4 @@ class AssignmentResponse(BaseModel):
     server_time: float
     heartbeat_interval: float = Field(default=3.0, gt=0)
     assignments: list[Assignment] = Field(default_factory=list)
+    capture_groups: list[str] = Field(default_factory=list)

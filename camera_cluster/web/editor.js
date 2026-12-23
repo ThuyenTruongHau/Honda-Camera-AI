@@ -8,7 +8,8 @@ let regions = [], selected = 0, historyStack = [], mode = "", drag, saving = fal
 const copy = rows => rows.map(r => ({...r}));
 const label = cam => cam.camera_name || cam.camera_id;
 const endpoint = () => api + "/" + encodeURIComponent(current.camera_id);
-const dirty = () => current && JSON.stringify(regions) !== JSON.stringify(current.roi);
+const roiDirty = () => current && JSON.stringify(regions) !== JSON.stringify(current.roi);
+const dirty = () => roiDirty() || !!$("rtsp").value;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 async function fetchData(url, options = {}) {
@@ -37,7 +38,7 @@ function listCameras() {
   nav.replaceChildren();
   for (const [group, cams] of groups) {
     const heading = document.createElement("h3");
-    heading.textContent = group;
+    heading.textContent = group + (cams[0].enabled ? "" : " · Đã tắt");
     nav.append(heading);
     for (const cam of cams) {
       const btn = document.createElement("button");
@@ -54,6 +55,13 @@ function listCameras() {
 }
 async function refresh() {
   request?.abort();
+  if (!current.enabled) {
+    request = null;
+    $("refresh").disabled = true;
+    $("placeholder").hidden = false;
+    $("placeholder").textContent = "Nhóm đang tắt. Có thể chỉnh tọa độ và RTSP.";
+    return;
+  }
   const controller = request = new AbortController();
   $("refresh").disabled = true;
   $("placeholder").hidden = !!picture;
@@ -77,6 +85,8 @@ async function refresh() {
   }
 }
 function reset() {
+  $("rtsp").value = "";
+  $("address").textContent = current.rtsp_display || "Chưa có URL RTSP hợp lệ";
   regions = copy(current.roi);
   historyStack = [];
   mode = "";
@@ -99,6 +109,8 @@ function selectCamera(cam) {
   checkStatus(cam);
 }
 function validation() {
+  if ($("rtsp").value && !/^rtsps?:\/\/\S+$/i.test($("rtsp").value)) return "URL RTSP chưa hợp lệ.";
+  if (!roiDirty()) return "";
   const points = new Set(cameras.filter(c => c !== current).flatMap(c => c.roi.map(r => normalize(r.name))));
   for (const [index, r] of regions.entries()) {
     const prefix = "ROI " + (index + 1) + " · ";
@@ -114,6 +126,7 @@ function validation() {
 function normalize(name) { return name.replace(/^(start_|end_)/, ""); }
 function valid(r) { return r.x1 >= 0 && r.x1 < r.x2 && r.x2 <= 640 && r.y1 >= 0 && r.y1 < r.y2 && r.y2 <= 480; }
 function controls() {
+  $("rtsp").disabled = saving || !current;
   const error = validation(), changed = dirty();
   $("error").textContent = error || (regions.some(r => normalize(r.name) === "10001546")
     ? "Máy AI bỏ qua mã điểm đặc biệt 10001546." : "");
@@ -308,38 +321,64 @@ async function checkStatus(cam, saved = false, attempt = 0) {
   const revision = cam.revision;
   try {
     const data = await (await fetchData(endpoint() + "/status")).json();
-    if (cam !== current || revision !== cam.revision || saving || dirty()) return;
+    if (cam !== current || revision !== cam.revision || saving) return;
+    if (dirty()) {
+      polling = setTimeout(() => checkStatus(cam), 3000);
+      return;
+    }
     if (data.revision !== revision) {
-      message("ROI đã được chỉnh ở nơi khác. Hãy tải lại trang.", "error");
+      message("Cấu hình đã được chỉnh ở nơi khác. Hãy tải lại trang.", "error");
       return;
     }
-    const prefix = saved ? "Đã lưu ROI. " : "";
-    if (data.status === "confirmed") {
-      message(prefix + "Máy AI đã xác nhận phiên camera.", "ok");
-      return;
+    const prefix = saved ? "Đã lưu. " : "";
+    const enabled = data.status !== "disabled";
+    if (cam.enabled !== enabled) {
+      cameras.filter(c => String(c.group_id) === String(cam.group_id)).forEach(c => c.enabled = enabled);
+      listCameras();
+      picture?.close();
+      picture = null;
+      render();
+      refresh();
     }
-    message(prefix + (data.status === "unassigned" ? "Đang chờ phân công máy AI." : "Đang chờ máy AI xác nhận phiên mới…"));
+    if (!enabled) message(prefix + "Nhóm đang tắt. Cấu hình áp dụng khi bật lại.");
+    else if (data.failed) message(prefix + "Máy AI không đọc được hình. Kiểm tra URL RTSP.", "error");
+    else if (data.connected) message(prefix + "Máy AI đang nhận hình.", "ok");
+    else message(prefix + (data.status === "unassigned" ? "Đang chờ phân công máy AI." : "Đang chờ máy AI nhận hình…"));
   } catch {
     if (cam !== current || revision !== cam.revision || saving || dirty()) return;
-    message((saved ? "Đã lưu ROI. " : "") + "Chưa kiểm tra được trạng thái AI.", "error");
+    message((saved ? "Đã lưu. " : "") + "Chưa kiểm tra được trạng thái AI.", "error");
   }
   polling = setTimeout(() => checkStatus(cam, saved, attempt + 1), attempt < 10 ? 2000 : 10000);
 }
+$("rtsp").oninput = controls;
 $("save").onclick = async () => {
+  const edit = {revision: current.revision};
+  if (roiDirty()) edit.roi = regions;
+  if ($("rtsp").value) edit.rtsp = $("rtsp").value;
   saving = true;
   clearTimeout(polling);
   render();
   try {
     const res = await fetchData(endpoint(), {
       method: "PUT", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({revision: current.revision, roi: regions})
+      body: JSON.stringify(edit)
     });
     const data = await res.json();
     current.roi = copy(regions);
     current.revision = data.revision;
+    const enabled = data.status !== "disabled";
+    const switched = enabled !== current.enabled;
+    cameras.filter(c => String(c.group_id) === String(current.group_id)).forEach(c => c.enabled = enabled);
+    if (edit.rtsp || switched) {
+      $("rtsp").value = "";
+      $("address").textContent = current.rtsp_display = data.rtsp_display;
+      picture?.close();
+      picture = null;
+      refresh();
+    }
     historyStack = [];
     listCameras();
-    message("Đã lưu ROI. Đang kiểm tra máy AI…");
+    message("Đã lưu. Đang kiểm tra máy AI…");
     checkStatus(current, true);
   } catch (err) {
     message(err.message, "error");
@@ -351,7 +390,8 @@ $("save").onclick = async () => {
 async function init() {
   try {
     ({cameras, max_rois: maxRois} = await (await fetchData(api)).json());
-    if (cameras.length) selectCamera(cameras[0]);
+    const group = new URLSearchParams(location.search).get("group");
+    if (cameras.length) selectCamera(cameras.find(c => String(c.group_id) === group) || cameras[0]);
     else $("placeholder").textContent = "Không có camera đang bật.";
   } catch (err) { $("placeholder").textContent = err.message; }
 }

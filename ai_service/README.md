@@ -1,6 +1,12 @@
 # ai_service — Đọc camera và xuất kết quả detect
 
-Catalog camera/ROI nằm tại `camera_cluster/config/cameras.json` trên master. Coordinator đọc file JSON và cấp assignment cho máy AI qua HTTP; `ai_service` không đọc MongoDB.
+Catalog camera/ROI nằm trong SQLite trên Master. AI chỉ nhận cấu hình và quyền qua HTTP. Xem [cách import, sửa RTSP và quản lý nhóm](../camera_cluster/README.md).
+
+## Cách ly nhóm khi đọc RTSP
+
+Nâng cấp Master và cả 4 AI trong cùng đợt bảo trì vì schema heartbeat đã thay đổi. Mỗi máy AI cần ít nhất một process capture cho mỗi nhóm có camera trong catalog. Danh sách `capture_groups` bao gồm cả nhóm đang tắt, nên bật/tắt không đổi phân vùng process. Theo mặc định `NUM_PROCESS=4` và hai nhóm sẽ được chia 2/2. Có thể đặt `CAPTURE_GROUP_PROCESSES={"HaNam":2,"MSWE":2}` trong `.env` để chỉ định số tiến trình. Tên nhóm phải khớp toàn bộ và tổng phải bằng NUM_PROCESS.
+
+Mỗi tiến trình có hàng đợi lệnh và sự kiện riêng. Watchdog chỉ khởi động lại tiến trình bị lỗi. Detector và GPU vẫn dùng chung. Heartbeat gửi `captures` gồm camera_id, assignment_epoch, tình trạng kết nối, nhận diện, lỗi và các phiên đang dừng. Khi đã đóng RTSP và gửi xong HTTP, phiên biến mất khỏi danh sách. Việc xác nhận này không rút ngắn lease. Body của /ai-data được giữ nguyên.
 
 Chạy trên từng máy AI Windows/NVIDIA. Không cần cài camera_cluster hoặc logic_service trên máy AI. Mỗi máy một WORKER_ID/instance duy nhất; kết nối coordinator không dùng token.
 

@@ -17,8 +17,17 @@ def prediction(occupied=False):
 
 
 class MultiModelInferenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # A cold Windows import can outlive the simulated 3 s frame lifetime.
+        import torch
+        import ultralytics
+
     def setUp(self):
         self.stop = threading.Event()
+        timeout = threading.Timer(10, self.stop.set)
+        timeout.start()
+        self.addCleanup(timeout.cancel)
         self.authority, self.frames, self.results, self.health = {}, {}, {}, {}
         self.config = {"cluster_max_frame_age": 3, "cluster_inference_batch_size": 4,
                        "model_retry_seconds": 10, "models": {
