@@ -1004,5 +1004,340 @@
       "10002084",
       "10001344"
     ]
+  },
+  "10002838": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002838",
+      "10002699"
+    ]
+  },
+  "10002837": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002837",
+      "10002699"
+    ]
+  },
+  "10002772": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002772",
+      "10002880"
+    ]
+  },
+  "10002776": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002776",
+      "10003051"
+    ]
+  },
+  "10002798": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002798",
+      "10002696"
+    ]
+  },
+  "10002785": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002785",
+      "10002673"
+    ]
+  },
+  "10002782": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002782",
+      "10003061"
+    ]
+  },
+  "10002790": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002790",
+      "10002702"
+    ]
+  },
+  "10002791": {
+    "logic_path": "one-to-many",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002791",
+      "10003060",
+      "10002857"
+    ]
+  },
+  "10002804": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002804",
+      "10002880"
+    ]
+  },
+  "10002802": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002802",
+      "10002729"
+    ]
+  },
+  "10002704": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002704",
+      "10002673"
+    ]
+  },
+  "10002703": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002703",
+      "10003061"
+    ]
+  },
+  "10002706": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002706",
+      "10002880"
+    ]
+  },
+  "10002705": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002705",
+      "10003051"
+    ]
+  },
+  "10002709": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002709",
+      "10003063"
+    ]
+  },
+  "10002711": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002711",
+      "10003063"
+    ]
+  },
+  "10002713": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002713",
+      "10003062"
+    ]
+  },
+  "10002715": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002715",
+      "10003062"
+    ]
+  },
+  "10002716": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002716",
+      "10002729"
+    ]
+  },
+  "10002762": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002762",
+      "10002696"
+    ]
+  },
+  "10002764": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002764",
+      "10002699"
+    ]
+  },
+  "10002793": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002793",
+      "10003062"
+    ]
+  },
+  "10002767": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002767",
+      "10002888"
+    ]
+  },
+  "10002768": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002768",
+      "10002872"
+    ]
+  },
+  "10002787": {
+    "logic_path": "one-to-many",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002787",
+      "10002532",
+      "10002674"
+    ]
+  },
+  "10002531": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002531",
+      "10002835"
+    ]
+  },
+  "10002878": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002878",
+      "10002835"
+    ]
+  },
+  "10002676": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002676",
+      "10002835"
+    ]
+  },
+  "10002675": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002675",
+      "10002835"
+    ]
+  },
+  "10002730": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002730",
+      "10002835"
+    ]
+  },
+  "10002694": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002694",
+      "10002835"
+    ]
+  },
+  "10002697": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002697",
+      "10002835"
+    ]
+  },
+  "10002700": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002700",
+      "10002835"
+    ]
+  },
+  "10002869": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002869",
+      "10002835"
+    ]
+  },
+  "10002886": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002886",
+      "10002835"
+    ]
+  },
+  "10002859": {
+    "logic_path": "auto",
+    "time_recognition": 30,
+    "process_code": "SingleGroupAE5",
+    "matching": [
+      "10002859",
+      "10002835"
+    ]
   }
 }
