@@ -5,7 +5,6 @@ from shared.logger import get_logger
 from fastapi import APIRouter, Request, HTTPException
 from services.POS_manager import pos_manager
 from services.Task_manager import task_service
-from services.Robot_manager import robot_service
 
 logger = get_logger("logic_service")
 router = APIRouter()
@@ -47,26 +46,15 @@ async def receive_task_status(request: Request):
 
     return {"status": "success", "data": None}
 
-@router.post("/robot-zone")
-async def receive_robot_zone(request: Request):
-    payloads = await request.json()
-    if not isinstance(payloads, list):
-        payloads = [payloads]
-
-    for payload in payloads:
-        try:
-            await robot_service.receive_data(payload)
-        except Exception as e:
-            logger.error(f"Error updating state: {e}")
-    return {"status": "success", "data": payloads}
-
-
 @router.post("/robot-zone/{group_id}")
 async def receive_robot_snapshot(group_id: str, payload: dict | list[dict]):
     reports = payload if isinstance(payload, list) else [payload]
     valid_reports = [
         report for report in reports
-        if isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip()
+        if (
+            (isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip())
+            or (isinstance(report.get("deviceName"), str) and report["deviceName"].strip())
+        )
     ]
     # Tạm tắt update_snapshot từ push để tránh ghi đè dữ liệu pull
     # if valid_reports or not reports:

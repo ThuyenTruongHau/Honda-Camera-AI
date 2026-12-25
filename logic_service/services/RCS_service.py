@@ -143,7 +143,10 @@ async def robot_snapshot_poller():
 
                 valid_reports = [
                     report for report in result
-                    if isinstance(report, dict) and isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip()
+                    if isinstance(report, dict) and (
+                        (isinstance(report.get("deviceCode"), str) and report["deviceCode"].strip())
+                        or (isinstance(report.get("deviceName"), str) and report["deviceName"].strip())
+                    )
                 ]
                 ignored = len(result) - len(valid_reports)
                 robot_service.update_snapshot(group_id, valid_reports)
