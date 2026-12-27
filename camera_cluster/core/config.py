@@ -1,5 +1,6 @@
 """Configuration for the independent camera allocation service."""
 from pathlib import Path
+from ipaddress import IPv4Network
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +22,11 @@ class Settings(BaseSettings):
     cluster_tick_seconds: float = Field(default=1.0, gt=0)
     cluster_recovery_delay: float = Field(default=10.0, ge=0)
     cluster_rebalance_batch: int = Field(default=10, ge=1)
+    cluster_camera_activation_batch: int = Field(default=3, ge=1)
+    cluster_camera_activation_interval: float = Field(default=10, gt=0)
+    cluster_rtsp_networks: list[IPv4Network] = Field(
+        default=["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"])
+    cluster_rtsp_ports: list[int] = Field(default=[554, 322, 8554])
 
     @model_validator(mode="after")
     def validate_runtime(self):

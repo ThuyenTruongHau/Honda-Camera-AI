@@ -46,6 +46,25 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
         with patch("services.cluster_runtime.asyncio.sleep", side_effect=sleep):
             await service._watchdog_loop()
 
+    async def test_adding_camera_starts_only_the_new_stream(self):
+        service = self.service()
+        current = service.assignments["cam1"]
+        existing = {k: v for k, v in current.items() if k != "process"}
+        new = dict(existing, camera_id="cam2", assignment_epoch=1,
+                   inference_group_id="Hanam", model_id="hn_v1",
+                   roi=[dict(name="10112", x1=10, y1=20, x2=40, y2=50)])
+        reply = AssignmentResponse(worker_id="AI-01", server_time=time.time(),
+                                   heartbeat_interval=3, assignments=[existing, new])
+        await service.reconcile(reply, time.monotonic())
+        self.assertIs(service.assignments["cam1"], current)
+        self.assertIn(("cam1", 2), service.frames)
+        self.assertFalse(service.stopping)
+        command = service.commands[0].get_nowait()
+        self.assertEqual(command["action"], "START")
+        self.assertEqual(command["assignment"]["camera_id"], "cam2")
+        await service.reconcile(reply, time.monotonic())
+        self.assertTrue(service.commands[0].empty())
+
     async def test_dead_or_timed_out_detector_keeps_capture_and_assignment(self):
         for failure in ("exited", "inference_timeout", "startup_timeout", "loading_timeout"):
             with self.subTest(failure=failure):

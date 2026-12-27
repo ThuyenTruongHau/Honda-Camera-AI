@@ -1,31 +1,20 @@
-"""LAN-only ROI editor. Camera URLs are resolved exclusively on the server."""
+"""LAN-only ROI editor. Stored camera URLs never return to the browser."""
+import asyncio
 import threading
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from core.camera_catalog import SERVICE_ROOT
+from schemas.roi import Preview, Rectangle, RemoveDraft, Revision, SaveDraft
+from services.camera_drafts import DraftList, apply_drafts, check_url, preview_key
 from services.cluster_runtime import ClusterError, get_runtime
 from services.roi_editor import revision, save_regions
 
 router = APIRouter(tags=["ROI"])
 slots = threading.BoundedSemaphore(2)
-
-
-class Rectangle(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-    name: str = Field(pattern=r"^(start_|end_)?[0-9]+$", max_length=128)
-    x1: int = Field(ge=0, lt=640)
-    y1: int = Field(ge=0, lt=480)
-    x2: int = Field(gt=0, le=640)
-    y2: int = Field(gt=0, le=480)
-
-    @model_validator(mode="after")
-    def valid(self):
-        if self.x1 >= self.x2 or self.y1 >= self.y2:
-            raise ValueError("Khung ROI phải có diện tích lớn hơn 0.")
-        return self
 
 
 class Edit(BaseModel):
@@ -94,10 +83,14 @@ def snapshot_jpeg(url):
 def snapshot(source=Depends(camera)):
     if not source["camera_path"].lower().startswith(("rtsp://", "rtsps://")):
         raise HTTPException(422, "Camera chưa cấu hình RTSP.")
+    return capture(source["camera_path"])
+
+
+def capture(url):
     if not slots.acquire(blocking=False):
         raise HTTPException(503, "Máy chủ đang lấy ảnh khác. Vui lòng thử lại.")
     try:
-        data = snapshot_jpeg(source["camera_path"])
+        data = snapshot_jpeg(url)
         return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
     except HTTPException:
         raise
@@ -105,6 +98,59 @@ def snapshot(source=Depends(camera)):
         raise HTTPException(502, "Lỗi chụp ảnh camera.") from None
     finally:
         slots.release()
+
+
+@asynccontextmanager
+async def drafts(runtime, revision=None):
+    try:
+        async with runtime.roi_lock:
+            runtime.require_ready()
+            yield await asyncio.to_thread(DraftList, runtime.config, revision)
+    except ClusterError as exc:
+        raise HTTPException(exc.status, exc.message) from exc
+    except OSError:
+        raise HTTPException(500, "Không thể đọc, sao lưu hoặc ghi cấu hình camera.") from None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise HTTPException(422, "Kiểm tra lại tệp cấu hình và danh sách chờ.") from None
+
+
+@router.get("/api/roi/drafts")
+async def list_drafts(runtime=Depends(ready)):
+    async with drafts(runtime) as batch:
+        return batch.public()
+
+
+@router.post("/api/roi/drafts/preview", response_class=Response)
+async def preview(data: Preview, runtime=Depends(ready)):
+    async with drafts(runtime, data.revision) as batch:
+        url = data.camera_path or batch.items[batch.index(data.original_id)]["camera_path"]
+        check_url(url, runtime.config)
+    # A slow RTSP connection must never hold the editor or scheduler locks.
+    response = await asyncio.to_thread(capture, url)
+    if data.camera_path:
+        response.headers["X-Preview-Key"] = preview_key(url)
+    return response
+
+
+@router.put("/api/roi/drafts")
+async def save_draft(data: SaveDraft, runtime=Depends(ready)):
+    async with drafts(runtime, data.revision) as batch:
+        await asyncio.to_thread(batch.save, data)
+        return batch.public()
+
+
+@router.post("/api/roi/drafts/remove")
+async def remove_draft(data: RemoveDraft, runtime=Depends(ready)):
+    async with drafts(runtime, data.revision) as batch:
+        batch.items.pop(batch.index(data.camera_id))
+        await asyncio.to_thread(batch.write)
+        return batch.public()
+
+
+@router.post("/api/roi/drafts/apply")
+async def apply_batch(data: Revision, runtime=Depends(ready)):
+    async with drafts(runtime, data.revision) as batch:
+        return await apply_drafts(runtime, batch)
 
 
 @router.put("/api/roi/cameras/{camera_id}")

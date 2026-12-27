@@ -33,6 +33,19 @@ class RamClusterRepository:
         self.validate_camera(row)
         self.rows[row["camera_id"]] = copy.deepcopy(row)
 
+    def prepare_additions(self, cameras, recovery_until):
+        catalog = self.catalog + copy.deepcopy(cameras)
+        rows = self.rows.copy()
+        for camera in cameras:
+            cid = camera["_id"]
+            if cid in rows:
+                raise ValueError("Duplicate camera ID")
+            row = dict(camera_id=cid, owner_worker_id=None, assignment_epoch=self.epoch_base,
+                       lease_expires_at=recovery_until)
+            self.validate_camera(row)
+            rows[cid] = row
+        return catalog, rows
+
     async def event(self, event):
         self.events.append(copy.deepcopy(event))
 

@@ -65,6 +65,31 @@ footer { grid-column: 1/-1; padding: 14px 18px !important }
 #status { margin-right: auto; font-size: 13px }
 #status.ok { color: var(--teal) }
 #status.dirty { color: #a35b09 }
+header .wrap,footer { flex-wrap: wrap }
+#notice,#draft { grid-column: 1/-1; margin: 0 }
+#notice { padding: 9px 14px; background: var(--tint); color: #00594d; border-radius: 9px }
+#notice.error { background: #ffedeb; color: #922723 }
+#draft .bar { margin-bottom: 10px; flex-wrap: wrap; color: var(--muted); font-size: 13px }
+#draft h2,nav .pending,nav button.pending svg { color: #995513 }
+#deleteDraft { color: #bc3a38 }
+#deleteDraft:not([hidden]) + #closeDraft { margin-left: 0 }
+.cameraFields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px 16px }
+.cameraFields label { min-width: 0 }
+.cameraFields select { display: block; width: 100%; font: inherit; color: #162534; background: white; margin-top: 6px; padding: 9px; border: 1px solid #ccd6de; border-radius: 8px }
+.stream { grid-column: span 2 }
+.stream span,.toggle { display: flex; gap: 6px; align-items: center }
+.stream button,.toggle input { margin-top: 6px }
+.toggle { align-self: end; min-height: 38px }
+.toggle input { width: 16px; height: 16px; accent-color: var(--teal); margin: 0 }
+#preview { color: var(--teal); background: var(--tint) }
+nav .pending.active { background: #fff3d7; color: #804508 }
+dialog { width: min(720px,95%); border: none; border-radius: 14px; color: inherit; padding: 24px }
+dialog::backdrop { background: #10203380 }
+.tableScroll { max-height: 45vh; overflow: auto }
+table { width: 100%; border-collapse: collapse; text-align: left }
+td,th { padding: 9px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+th { position: sticky; top: 0; background: #f3f6f8 }
+td small { display: block }
 @media(max-width:1050px) {
   main { gap: 10px; grid-template-columns: 170px minmax(0,1fr) 230px }
   .panel { padding: 12px }
@@ -80,6 +105,14 @@ footer { grid-column: 1/-1; padding: 14px 18px !important }
   footer { padding: 9px 14px !important; position: sticky; bottom: 0; z-index: 1 }
 }
 @media(max-width:900px) {
+  header .wrap { padding: 8px 0; gap: 6px }
+  .cameraFields { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  #draft .bar span { display: none }
+  .stream span { flex-wrap: wrap }
+  .stream input { flex: 1 1 130px }
+  #summary { flex: 1 1 40%; text-align: right }
+  #newCamera,#apply { flex: 1 1 40% }
+  #draft .bar button { padding: 6px }
   main { grid-template-columns: 1fr; max-width: 680px; padding: 10px 0 }
   nav,#regions { contain: none }
   nav { display: flex; flex: auto; min-height: auto }

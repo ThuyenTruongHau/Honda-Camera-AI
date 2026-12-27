@@ -71,6 +71,10 @@ def prepare(runtime, cid, regions, path, temp):
     expected = [dict(c, roi=regions) if c["_id"] == cid else c for c in runtime.repo.catalog]
     if proposed != expected:
         raise ClusterError(409, CONFLICT)
+    return backup_and_commit(path, temp, stat, raw)
+
+
+def backup_and_commit(path, temp, stat, raw):
     BACKUPS.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=BACKUPS, prefix=path.stem + "-", suffix=".json", delete=False) as backup:
         backup.write(raw)

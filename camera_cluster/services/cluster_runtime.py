@@ -5,6 +5,7 @@ import time
 from collections import Counter
 from repositories.cluster_repository import RamClusterRepository
 from core.camera_catalog import load_camera_catalog, service_path
+from core.camera_state import ActivationQueue
 from core.local_master_session import LocalMasterSession
 
 
@@ -20,6 +21,7 @@ class ClusterRuntime:
         self.catalog, self.workers = {}, {}
         self.control = asyncio.Lock()
         self.roi_lock = asyncio.Lock()
+        self.activation = ActivationQueue(settings)
         self.confirmed_epochs = {}
         self.master_until = 0.0
         self.healthy = False
@@ -57,6 +59,7 @@ class ClusterRuntime:
                 "assignment_epoch": self.repo.epoch_base,
                 "lease_expires_at": self.recovery_until,
             }, "master_start")
+        self.activation.restore(self.catalog)
         self.master_until = self.clock() + 30
         self.healthy = True
         if background:
@@ -133,6 +136,8 @@ class ClusterRuntime:
             return await self._response(data.worker_id)
 
     def roi_status(self, row):
+        if row["camera_id"] in self.activation.pending:
+            return "queued"
         if row["owner_worker_id"] is None or row["lease_expires_at"] <= self.clock():
             return "unassigned"
         if self.confirmed_epochs.get(row["camera_id"]) == row["assignment_epoch"]:
@@ -144,7 +149,7 @@ class ClusterRuntime:
         async with self.control:
             self.require_ready()
             row = await self.repo.get_camera(cid)
-            assigned = self.roi_status(row) != "unassigned"
+            assigned = self.roi_status(row) in ("waiting", "confirmed")
             if assigned:
                 # Keep the same worker and expiry. Only a claim for the new epoch
                 # can renew the lease. Never reset the handover barrier.
@@ -157,6 +162,39 @@ class ClusterRuntime:
             if assigned:
                 await self._save_camera(row, "roi_updated")
             return self.roi_status(row)
+
+    async def add_cameras(self, cameras, commit):
+        """Prepare both RAM views before the atomic catalog replacement."""
+        async with self.control:
+            self.require_ready()
+            sources, rows = self.repo.prepare_additions(cameras, self.recovery_until)
+            catalog = self.catalog.copy()
+            pending = self.activation.pending.copy()
+            for camera in cameras:
+                cid = camera["_id"]
+                catalog[cid] = {k: v for k, v in camera.items() if k not in ("_id", "enabled")}
+                catalog[cid]["camera_id"] = cid
+                pending.append(cid)
+            if cameras:
+                await asyncio.to_thread(self.activation.persist, pending, self.activation.next_at)
+            self.require_ready()
+            commit()
+            # No I/O or suspension between commit and publishing the prepared state.
+            self.repo.catalog, self.repo.rows = sources, rows
+            self.catalog, self.activation.pending = catalog, pending
+
+    async def _release_batch(self, now):
+        queue = self.activation
+        if not queue.pending or now < max(queue.next_at, self.recovery_until):
+            return
+        remaining = queue.pending[self.config.cluster_camera_activation_batch:]
+        next_at = now + self.config.cluster_camera_activation_interval
+        try:
+            await asyncio.to_thread(queue.persist, remaining, next_at)
+        except OSError:
+            logging.getLogger("camera_cluster").error("Cannot save camera activation progress")
+            return
+        queue.pending, queue.next_at = remaining, next_at
 
     async def _response(self, worker_id):
         now = self.clock()
@@ -181,6 +219,11 @@ class ClusterRuntime:
                     await self._revoke(row, "lease_expired")
             if not eligible:
                 return
+            # Waiting cameras must not affect worker targets or the rebalance budget.
+            await self._release_batch(now)
+            if self.activation.pending:
+                pending = set(self.activation.pending)
+                rows = [r for r in rows if r["camera_id"] not in pending]
             counts = Counter(r["owner_worker_id"] for r in rows if r["owner_worker_id"] is not None)
             targets = {w: len(rows) // len(eligible) + (i < len(rows) % len(eligible))
                        for i, w in enumerate(eligible)}

@@ -64,6 +64,20 @@ Mở `http://<IP-MASTER>:4445/roi` nếu chạy theo cổng của `START_MASTER.
 
 Camera đang được giao giữ nguyên máy AI và hạn quyền, nhận `assignment_epoch` mới. AI dừng phiên cũ rồi mở lại riêng camera này, thường mất 1–2 nhịp heartbeat cộng thời gian mở RTSP. Trạng thái xác nhận cho biết máy AI đã gửi heartbeat với phiên mới. Kiểm tra log AI nếu cần xác minh luồng đã đọc được ảnh. Camera chưa có chủ nhận ROI mới khi được giao. Không cần khởi động lại sau mỗi lần lưu.
 
+## Thêm từng camera rồi áp dụng cả danh sách
+
+1. Mở `/roi`, chọn **Thêm camera**, nhập RTSP và bấm **Kiểm tra kết nối**. Master cần lấy được một ảnh trước khi lưu URL mới. ID gợi ý lấy từ IPv4, cổng và phần cuối đường dẫn. Có thể sửa ID bằng chữ không dấu, số, dấu chấm, gạch ngang hoặc gạch dưới.
+2. Nhập tên, nhóm inference, Group ID, phiên bản và trạng thái kích hoạt. Chọn **Thêm ROI**, vẽ trên ảnh rồi nhập mã điểm. Kiểm tra mã với cấu hình nghiệp vụ.
+3. Chọn **Lưu và thêm tiếp** để nhập camera kế tiếp với cùng thông tin nhóm, phiên bản và trạng thái kích hoạt. Chọn **Lưu nháp** để ở lại camera vừa lưu. Cả hai thao tác chỉ ghi danh sách chờ trên Master. Có thể đóng trang và mở lại sau.
+4. Chọn camera trong **Chờ áp dụng** để sửa hoặc xóa nháp. Để trống RTSP khi sửa để giữ URL cũ. Nếu nhập URL mới, hãy kiểm tra lại kết nối. Camera đang chạy vẫn có nút **Lưu và áp dụng** riêng cho ROI.
+5. Chọn **Áp dụng (N)**, kiểm tra danh sách dùng chung rồi chọn **Xác nhận áp dụng**. Phải lưu hoặc hủy thay đổi đang nhập trước khi áp dụng. Master kiểm tra lại ID, luồng RTSP, nhóm, giới hạn và mã điểm của cả danh sách. Nếu có lỗi, sửa nháp và thử lại. Nếu người khác vừa thay đổi nháp, tải lại trang để xem phiên bản mới.
+
+Master sao lưu tệp cũ và thay tệp chính một lần cho cả đợt. Camera tắt chỉ có trong JSON. Camera bật vào hàng đợi, sau đó nhận phân bổ qua heartbeat như bình thường. Không cần khởi động lại Master hoặc Worker sau khi áp dụng. Nếu chưa có Worker đủ điều kiện, hàng đợi sẽ chờ. Trạng thái `queued` cho biết camera chưa đến lượt. Máy AI xác nhận phân bổ chưa đảm bảo đọc được luồng RTSP.
+
+Mặc định Master đưa tối đa 3 camera mới vào bộ phân bổ mỗi 10 giây. Điều chỉnh `CLUSTER_CAMERA_ACTIVATION_BATCH` và `CLUSTER_CAMERA_ACTIVATION_INTERVAL` trong `.env` nếu cần. Cơ chế failover và cân bằng tải hiện có vẫn xử lý thay đổi Worker. Hàng đợi không tính vào mục tiêu cân bằng tải trước khi đến lượt.
+
+Danh sách chờ và tiến độ kích hoạt nằm trong `camera_drafts/<mã tệp cấu hình>/` bên cạnh tệp `CLUSTER_BOOT_STATE_PATH` (mặc định dưới `runtime/`). Giữ lại thư mục này khi khởi động lại. Tệp nháp, bản sao lưu và cấu hình chứa thông tin đăng nhập RTSP, cần giới hạn quyền đọc và tránh đưa vào Git. API vẫn dành cho LAN tin cậy. URL nhập mới phải dùng IPv4 thuộc `CLUSTER_RTSP_NETWORKS` và cổng thuộc `CLUSTER_RTSP_PORTS`. Xem `.env.example` để giới hạn theo mạng camera thực tế.
+
 ## API
 
 | API | Vai trò |
@@ -76,7 +90,12 @@ Camera đang được giao giữ nguyên máy AI và hạn quyền, nhận `assi
 | GET /api/roi/cameras | Camera đang bật, ROI và mã phiên bản nội dung `revision` |
 | GET /api/roi/cameras/{id}/snapshot | Ảnh JPEG 640×480 |
 | PUT /api/roi/cameras/{id} | Gửi `revision` và mảng `roi` của camera, trả 409 khi xung đột |
-| GET /api/roi/cameras/{id}/status | Trả `revision` và trạng thái `unassigned`, `waiting` hoặc `confirmed` |
+| GET /api/roi/cameras/{id}/status | Trả `revision` và trạng thái `queued`, `unassigned`, `waiting` hoặc `confirmed` |
+| GET /api/roi/drafts | Danh sách chờ không có URL, nhóm inference, số camera trong tệp và `revision` |
+| POST /api/roi/drafts/preview | Gửi `revision` và `camera_path` hoặc URL rỗng kèm `original_id`. Trả JPEG và `X-Preview-Key` nếu nhập URL mới |
+| PUT /api/roi/drafts | Gửi `revision`, `camera` đủ 8 trường, `preview_key` khi nhập URL mới và `original_id` khi sửa |
+| POST /api/roi/drafts/remove | Xóa nháp theo `camera_id` và `revision` |
+| POST /api/roi/drafts/apply | Áp dụng toàn bộ danh sách theo `revision` |
 
 Control API không yêu cầu token hoặc header `Authorization`. `/ai-data`, `/task-status`, `/request-ai` không tồn tại trên service này. Mỗi WORKER_ID duy nhất toàn hệ thống, một instance/worker. Worker mới đăng ký trực tiếp bằng WORKER_ID, không cần khai báo danh sách token trên coordinator.
 

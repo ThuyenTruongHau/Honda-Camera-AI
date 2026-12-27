@@ -23,8 +23,34 @@
   <div class="brand"><svg aria-hidden="true"><use href="#focus"/></svg></div>
   <h1>Cấu hình ROI</h1><span class="divider"></span><span class="sub">Camera Cluster</span>
   <span id="summary"></span>
+  <button id="newCamera" disabled><svg aria-hidden="true"><use href="#plus"/></svg>Thêm camera</button>
+  <button id="apply" class="primary" disabled>Áp dụng (0)</button>
 </div></header>
 <main class="wrap">
+  <div id="notice" role="status" hidden></div>
+  <fieldset class="panel" id="draft" hidden>
+    <div class="bar">
+      <h2 id="draftTitle">Camera mới</h2>
+      <span>Danh sách chờ dùng chung trên Master</span>
+      <button id="deleteDraft" hidden>Xóa nháp</button>
+      <button id="closeDraft">Đóng</button>
+    </div>
+    <div class="cameraFields">
+      <label class="stream">Đường dẫn RTSP
+        <span><input id="camera_path" type="password" maxlength="2048" autocomplete="new-password" spellcheck="false">
+          <button id="showUrl">Hiện</button>
+          <button id="preview">Kiểm tra kết nối</button>
+        </span>
+      </label>
+      <label>Camera ID<input id="camera_id" maxlength="128" placeholder="Tự tạo từ RTSP" autocomplete="off"></label>
+      <label>Tên camera<input id="camera_name" maxlength="128" autocomplete="off"></label>
+      <label>Nhóm inference<select id="inference_group_id"></select></label>
+      <label>Group ID<input id="group_id" list="knownGroups" maxlength="128" autocomplete="off"></label>
+      <datalist id="knownGroups"></datalist>
+      <label>Phiên bản<input type="number" id="config_version" min="1" step="1"></label>
+      <label class="toggle"><input type="checkbox" id="enabled"> Kích hoạt sau khi áp dụng</label>
+    </div>
+  </fieldset>
   <aside class="panel sidebar">
     <h2>Camera <span class="count" id="total"></span></h2>
     <label class="search"><svg aria-hidden="true"><use href="#searchIcon"/></svg><input type="search" id="search" placeholder="Tìm camera..." aria-label="Tìm camera"></label>
@@ -66,8 +92,22 @@
     <div role="status" id="status"></div>
     <button id="undo" disabled><svg aria-hidden="true"><use href="#undoIcon"/></svg>Hoàn tác</button>
     <button id="reset" disabled>Hủy thay đổi</button>
+    <button id="saveDraft" hidden>Lưu nháp</button>
+    <button id="nextDraft" class="primary" hidden>Lưu và thêm tiếp</button>
     <button id="save" class="primary" disabled><svg aria-hidden="true"><use href="#check"/></svg>Lưu và áp dụng</button>
   </footer>
 </main>
+<dialog id="review" aria-labelledby="reviewTitle">
+  <h2 id="reviewTitle">Xác nhận áp dụng camera</h2>
+  <p id="reviewSummary"></p>
+  <div class="tableScroll">
+    <table>
+      <thead><tr><th>Camera</th><th>Địa chỉ</th><th>Nhóm AI</th><th>ROI</th><th>Kích hoạt</th></tr></thead>
+      <tbody id="reviewRows"></tbody>
+    </table>
+  </div>
+  <p>Master sẽ kiểm tra toàn bộ danh sách, sao lưu cấu hình và ghi một lần. Các camera được bật sẽ được phân bổ theo đợt.</p>
+  <div class="tools"><button id="back">Quay lại</button><button id="confirmApply" class="primary">Xác nhận áp dụng</button></div>
+</dialog>
 </body>
 </html>

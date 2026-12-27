@@ -1,7 +1,10 @@
 {
   "schema_version": 2,
   "inference_groups": {
-    "Hanam": { "model_id": "hn_v1" }
+    "Hanam": { "model_id": "Hanam" },
+    "Hanam_medium": { "model_id": "Hanam_medium" },
+    "Hanam_special": { "model_id": "Hanam_special" },
+    "Hanam_low": { "model_id": "Hanam_low" }
   },
   "cameras": [
     {
@@ -48,7 +51,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.10:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10001057", "x1": 175, "y1": 93, "x2": 254, "y2": 155 },
@@ -157,7 +160,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.21:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000367", "x1": 197, "y1": 121, "x2": 262, "y2": 174 },
@@ -172,7 +175,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.22:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10001299", "x1": 92, "y1": 356, "x2": 212, "y2": 446 },
@@ -185,7 +188,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.23:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_low",
       "group_id": "HaNam",
       "roi": [
         { "name": "10001495", "x1": 420, "y1": 98, "x2": 544, "y2": 235 },
@@ -215,7 +218,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.24:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_special",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000266", "x1": 400, "y1": 218, "x2": 491, "y2": 257 },
@@ -266,7 +269,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.29:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000280", "x1": 221, "y1": 90, "x2": 327, "y2": 292 },
@@ -279,7 +282,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.30:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_low",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000290", "x1": 190, "y1": 135, "x2": 284, "y2": 323 },
@@ -314,7 +317,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.45:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [{ "name": "10000989", "x1": 357, "y1": 244, "x2": 402, "y2": 341 }]
     },
@@ -324,7 +327,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.46:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [{ "name": "10000992", "x1": 192, "y1": 110, "x2": 226, "y2": 199 }]
     },
@@ -344,7 +347,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.43:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000749", "x1": 490, "y1": 158, "x2": 542, "y2": 282 },
@@ -375,7 +378,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.33:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10002278", "x1": 73, "y1": 271, "x2": 174, "y2": 330 },
@@ -388,13 +391,13 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.84:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_low",
       "group_id": "HaNam",
       "roi": [
-        { "name": "10001695", "x1": 354, "y1": 86, "x2": 422, "y2": 203 },
-        { "name": "10001696", "x1": 284, "y1": 88, "x2": 351, "y2": 215 },
-        { "name": "10001697", "x1": 286, "y1": 228, "x2": 350, "y2": 337 },
-        { "name": "10003002", "x1": 360, "y1": 227, "x2": 421, "y2": 342 }
+        {"name": "10001695", "x1": 354, "y1": 86, "x2": 422, "y2": 203},
+        {"name": "10001696", "x1": 284, "y1": 88, "x2": 351, "y2": 215},
+        {"name": "10001697", "x1": 286, "y1": 228, "x2": 350, "y2": 337},
+        {"name": "10003002", "x1": 390, "y1": 223, "x2": 451, "y2": 338}
       ]
     },
     {
@@ -510,7 +513,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.73:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10002177", "x1": 392, "y1": 328, "x2": 468, "y2": 385 },
@@ -725,7 +728,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.81:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10001828", "x1": 138, "y1": 282, "x2": 214, "y2": 359 },
@@ -847,7 +850,7 @@
       "camera_path": "rtsp://admin:Thado12@@192.168.30.63:554/Streaming/Channels/102",
       "enabled": true,
       "config_version": 1,
-      "inference_group_id": "Hanam",
+      "inference_group_id": "Hanam_medium",
       "group_id": "HaNam",
       "roi": [
         { "name": "10000776", "x1": 195, "y1": 174, "x2": 241, "y2": 270 },
@@ -1434,6 +1437,127 @@
       "inference_group_id": "Hanam",
       "group_id": "MSWE",
       "roi": [{ "name": "40009619", "x1": 300, "y1": 300, "x2": 365, "y2": 357 }]
+    },
+    {
+      "camera_id": "CAM-192-168-50-221-554-101",
+      "camera_name": "cam180",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.221:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40008625", "x1": 193, "y1": 219, "x2": 331, "y2": 354 },
+        { "name": "40008626", "x1": 371, "y1": 247, "x2": 477, "y2": 351 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-222-554-101",
+      "camera_name": "cam181",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.222:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40008627", "x1": 193, "y1": 121, "x2": 295, "y2": 244 },
+        { "name": "40008628", "x1": 349, "y1": 135, "x2": 466, "y2": 255 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-223-554-101",
+      "camera_name": "cam182",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.223:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40008631", "x1": 100, "y1": 44, "x2": 212, "y2": 149 },
+        { "name": "40008630", "x1": 242, "y1": 65, "x2": 330, "y2": 176 },
+        { "name": "40008629", "x1": 350, "y1": 118, "x2": 449, "y2": 209 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-224-554-101",
+      "camera_name": "cam183",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.224:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40008666", "x1": 274, "y1": 230, "x2": 362, "y2": 279 },
+        { "name": "40008667", "x1": 158, "y1": 236, "x2": 237, "y2": 274 },
+        { "name": "40008669", "x1": 394, "y1": 223, "x2": 470, "y2": 267 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-225-554-101",
+      "camera_name": "cam184",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.225:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40008664", "x1": 176, "y1": 182, "x2": 304, "y2": 323 },
+        { "name": "40008663", "x1": 333, "y1": 188, "x2": 473, "y2": 320 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-48-2-554-101",
+      "camera_name": "cam176",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.48.2:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40005633", "x1": 183, "y1": 282, "x2": 239, "y2": 380 },
+        { "name": "40005634", "x1": 332, "y1": 272, "x2": 389, "y2": 372 },
+        { "name": "40005625", "x1": 426, "y1": 266, "x2": 485, "y2": 372 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-218-554-101",
+      "camera_name": "cam177",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.218:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40005631", "x1": 211, "y1": 201, "x2": 262, "y2": 316 },
+        { "name": "40005632", "x1": 359, "y1": 204, "x2": 435, "y2": 323 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-219-554-101",
+      "camera_name": "cam178",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.219:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40005639", "x1": 237, "y1": 258, "x2": 298, "y2": 365 },
+        { "name": "40005630", "x1": 314, "y1": 254, "x2": 379, "y2": 378 }
+      ]
+    },
+    {
+      "camera_id": "CAM-192-168-50-220-554-101",
+      "camera_name": "cam179",
+      "camera_path": "rtsp://admin:Sptech2026@192.168.50.220:554/Streaming/Channels/101",
+      "enabled": true,
+      "config_version": 1,
+      "inference_group_id": "Hanam",
+      "group_id": "MSWE",
+      "roi": [
+        { "name": "40005635", "x1": 163, "y1": 201, "x2": 240, "y2": 320 },
+        { "name": "40005637", "x1": 252, "y1": 173, "x2": 327, "y2": 305 },
+        { "name": "40005638", "x1": 337, "y1": 167, "x2": 404, "y2": 295 }
+      ]
     }
   ]
 }
