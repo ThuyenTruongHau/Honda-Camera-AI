@@ -186,9 +186,20 @@ def get_positions_catalog(group_id) -> Dict[str, Dict[str, Any]]:
 
 
 @router.post("/api/auto-dispatch")
-async def set_auto_dispatch(enabled: bool = Body(...), group_id: str = Body("HaNam")):
-    await pos_manager.set_dispatch_enabled(group_id, enabled)
-    return {"group_id": group_id, "dispatch_enabled": enabled}
+async def set_auto_dispatch(payload: Dict[str, Any] = Body(...)):
+    group_id = str(payload.get("group_id") or "HaNam")
+    enabled = payload.get("enabled")
+    if not isinstance(enabled, bool):
+        raise HTTPException(status_code=400, detail="enabled phải là boolean")
+    points = payload.get("points")
+    if points is not None and (not isinstance(points, list) or not all(str(point).strip() for point in points)):
+        raise HTTPException(status_code=400, detail="points phải là danh sách ô hợp lệ")
+    await pos_manager.set_dispatch_enabled(group_id, enabled, points)
+    return {
+        "group_id": group_id,
+        "dispatch_enabled": pos_manager.is_dispatch_enabled(group_id),
+        "paused_points": pos_manager.get_paused_dispatch_points(group_id),
+    }
 
 
 @router.get("/api/positions")
@@ -244,7 +255,7 @@ async def get_positions(group_id: str = "HaNam"):
         key = (group_id, pos_id_str)
         confirmed_info = pos_manager._position_state.get(key, {})
         confirmed_label = confirmed_info.get("label", "chua_xac_nhan") if dispatch_enabled else "block"
-        is_blocked = (confirmed_label == "block")
+        is_blocked = (confirmed_label == "block" or pos_manager.is_point_dispatch_paused(pos_id_str, group_id))
         is_failed = pos_manager.is_failed(pos_id_str, group_id)
         is_dispatching = (key in pos_manager._dispatching)
 
@@ -308,6 +319,7 @@ async def get_positions(group_id: str = "HaNam"):
             "failed": failed_count,
             "active_tasks": active_tasks
         },
+        "paused_points": pos_manager.get_paused_dispatch_points(group_id),
         "zones": zone_stats,
         "positions": positions_list
     }
@@ -547,6 +559,7 @@ async def serve_control_ui():
     .tag-failed { background: #dc2626; color: #fff; }
     .tag-hang { background: #d97706; color: #fff; }
     .tag-trong { background: #059669; color: #fff; }
+    .tag-pending { background: #2563eb; color: #fff; }
     .tag-none { background: #475569; color: #94a3b8; }
 
     .cell-sub {
@@ -643,6 +656,8 @@ async def serve_control_ui():
     let isFetching = false;
     let initialFilterButtonsBuilt = false;
     let autoDispatchEnabled;
+    let groupAutoDispatchEnabled;
+    let pausedPoints = new Set();
     let savingAutoDispatch = false;
     let autoDispatchRevision = 0;
     let currentArea = 'HaNam';
@@ -656,6 +671,8 @@ async def serve_control_ui():
       zonesConfig = {};
       initialFilterButtonsBuilt = false;
       autoDispatchEnabled = undefined;
+      groupAutoDispatchEnabled = undefined;
+      pausedPoints = new Set();
       const button = document.getElementById('autoDispatchButton');
       button.disabled = true;
       button.textContent = 'Đang tải trạng thái cấp hàng';
@@ -683,8 +700,17 @@ async def serve_control_ui():
 
     document.getElementById('areaSelect').addEventListener('change', (event) => changeArea(event.target.value));
 
+    function scopedPoints() {
+      if (!groupAutoDispatchEnabled || !zonesConfig[currentFilter]) return null;
+      return rawPositions.filter(p => p.zone === currentFilter).map(p => p.pos_id);
+    }
+
     function showAutoDispatch(enabled) {
-      autoDispatchEnabled = enabled;
+      groupAutoDispatchEnabled = enabled;
+      const points = scopedPoints();
+      autoDispatchEnabled = points
+        ? points.length > 0 && points.every(point => !pausedPoints.has(point))
+        : enabled;
       const button = document.getElementById('autoDispatchButton');
       button.textContent = enabled ? 'Dừng cấp hàng tự động' : 'Bật lại cấp hàng tự động';
       button.setAttribute('aria-pressed', String(!enabled));
@@ -699,14 +725,20 @@ async def serve_control_ui():
       const button = document.getElementById('autoDispatchButton');
       button.disabled = true;
       try {
+        const points = scopedPoints();
+        const dispatchBody = {group_id: currentArea, enabled: !autoDispatchEnabled};
+        if (points) dispatchBody.points = points;
         const res = await fetch('/api/auto-dispatch', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({group_id: currentArea, enabled: !autoDispatchEnabled})
+          body: JSON.stringify(dispatchBody)
         });
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (areaAtRequest === areaRevision) showAutoDispatch(data.dispatch_enabled);
+        if (areaAtRequest === areaRevision) {
+          pausedPoints = new Set(data.paused_points || []);
+          showAutoDispatch(data.dispatch_enabled);
+        }
       } catch {
         showToast('Không đổi được trạng thái cấp hàng');
       } finally {
@@ -729,6 +761,7 @@ async def serve_control_ui():
         b.classList.toggle('active', b.getAttribute('data-filter') === f);
       });
       render();
+      if (groupAutoDispatchEnabled !== undefined) showAutoDispatch(groupAutoDispatchEnabled);
     }
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
@@ -805,6 +838,7 @@ async def serve_control_ui():
         if (!res.ok) return;
         const data = await res.json();
         if (areaAtRequest !== areaRevision) return;
+        pausedPoints = new Set(data.paused_points || []);
         if (!savingAutoDispatch && revision === autoDispatchRevision) {
           showAutoDispatch(data.dispatch_enabled);
         }
@@ -818,6 +852,10 @@ async def serve_control_ui():
 
         rawPositions = data.positions || [];
         zonesConfig = data.zones || {};
+
+        if (!savingAutoDispatch && revision === autoDispatchRevision) {
+          showAutoDispatch(data.dispatch_enabled);
+        }
 
         buildFilterButtons(zonesConfig);
         render();
@@ -848,6 +886,9 @@ async def serve_control_ui():
       } else if (p.confirmed_label === 'trong') {
         tag = 'TRỐNG';
         tagCls = 'tag-trong';
+      } else if (p.pending_label === 'hang' || p.pending_label === 'trong') {
+        tag = p.pending_label === 'hang' ? 'CHỜ CÓ HÀNG' : 'CHỜ TRỐNG';
+        tagCls = 'tag-pending';
       }
 
       const pcode = p.process_code ? p.process_code.replace('SingleGroup', '').replace('SEGroup', '') : '';
@@ -861,6 +902,7 @@ async def serve_control_ui():
           <div class="cell-sub">
             <span class="cell-type ${p.is_source ? 'type-src' : 'type-dest'}">${p.is_source ? 'NGUỒN' : 'ĐÍCH'}</span>
             <span>${pcode}</span>
+            ${p.pending_label ? `<span>Đã chờ ${Number(p.pending_elapsed || 0).toFixed(1)}s</span>` : ''}
           </div>
           <div class="cell-actions">
             <button class="cell-btn btn-b" onclick="sendBlock('${p.pos_id}')">Block</button>
