@@ -552,10 +552,24 @@ async def serve_control_ui():
 
     .cell-sub {
       display: flex;
+      flex-wrap: wrap;
+      gap: 2px 5px;
       justify-content: space-between;
       font-size: 9.5px;
       color: #94a3b8;
       line-height: 1.1;
+    }
+    .cell-sub .process-code {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .cell-sub .pending-time {
+      flex-basis: 100%;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+    .cell-sub > span:last-child {
+      flex-basis: 100%;
     }
     .cell-type {
       font-size: 8.5px;
@@ -868,8 +882,8 @@ async def serve_control_ui():
           </div>
           <div class="cell-sub">
             <span class="cell-type ${p.is_source ? 'type-src' : 'type-dest'}">${p.is_source ? 'NGUỒN' : 'ĐÍCH'}</span>
-            <span>${pcode}</span>
-            ${p.pending_label ? `<span>Đã chờ ${Number(p.pending_elapsed || 0).toFixed(1)}s</span>` : ''}
+            <span class="process-code">${pcode}</span>
+            ${p.pending_label ? `<span class="pending-time">Đã chờ ${Number(p.pending_elapsed || 0).toFixed(1)}s</span>` : ''}
           </div>
           <div class="cell-actions">
             <button class="cell-btn btn-b" onclick="sendBlock('${p.pos_id}')">Block</button>
