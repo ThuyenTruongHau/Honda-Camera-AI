@@ -1,17 +1,20 @@
 from typing import Dict, Any, List
 import time
 import asyncio
-from shared.logger import get_logger
+import json
+from shared.logger import get_logger, setup_logger
 from fastapi import APIRouter, Request, HTTPException
 from services.POS_manager import pos_manager
 from services.Task_manager import task_service
 
 logger = get_logger("logic_service")
+ai_data_raw_logger = setup_logger("ai_data_raw", "INFO", "ai_data_raw")
 router = APIRouter()
 
 @router.post("/ai-data")
 async def receive_data(payload: Dict):
     try:
+        ai_data_raw_logger.info(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
         hang_by_area = {}
         for point, info in payload.items():
             if isinstance(info, dict) and info.get("label") == "hang":

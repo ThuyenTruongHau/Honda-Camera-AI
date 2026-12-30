@@ -26,6 +26,7 @@ class Position_Manager:
         self._failed_points = {}
         self._dispatching = set()
         self._paused_dispatch_groups = set()
+        self._last_ai_updates = {}
 
     async def start(self) -> None:
         self.load_configs()
@@ -93,8 +94,11 @@ class Position_Manager:
         now = time.time()
 
         for pos_id, info in data.items():
+            if not isinstance(info, dict):
+                continue
             new_label = info.get("label")
             group_id = info.get("group_id")
+            self._last_ai_updates[(str(group_id), str(pos_id))] = {"label": new_label, "ts": now}
             if not self.is_dispatch_enabled(group_id):
                 continue
 
@@ -136,6 +140,17 @@ class Position_Manager:
                     "label": new_label,
                     "start_ts": now
                 }
+
+    def get_ai_status(self, point, group_id):
+        record = self._last_ai_updates.get((str(group_id), str(point)))
+        if not record:
+            return {"last_ai_label": None, "last_ai_age": None, "ai_stale": False}
+        age = max(0.0, time.time() - record["ts"])
+        return {
+            "last_ai_label": record["label"],
+            "last_ai_age": round(age, 1),
+            "ai_stale": age > settings.ai_data_stale_seconds,
+        }
 
     async def request_service_auto(self, data, key):
         try:

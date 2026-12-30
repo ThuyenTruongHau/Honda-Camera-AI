@@ -262,6 +262,7 @@ async def get_positions(group_id: str = "HaNam"):
         pending_elapsed = round(now - pending_info.get("start_ts", now), 1) if pending_info else 0
 
         active_order_id = pos_to_order.get(pos_id_str)
+        ai_status = pos_manager.get_ai_status(pos_id_str, group_id)
 
         zkey = point_to_zone.get(pos_id_str, "OTHER")
         zname = zone_stats[zkey]["name"] if zkey in zone_stats else "Chưa phân khu"
@@ -291,6 +292,7 @@ async def get_positions(group_id: str = "HaNam"):
             "is_dispatching": is_dispatching,
             "pending_label": pending_label,
             "pending_elapsed": pending_elapsed,
+            **ai_status,
             "active_order_id": active_order_id
         })
 
@@ -860,6 +862,10 @@ async def serve_control_ui():
         tag = 'BLOCK';
         tagCls = 'tag-block';
         cellCls += ' is-block';
+      } else if (p.ai_stale) {
+        tag = 'MẤT AI';
+        tagCls = 'tag-failed';
+        cellCls += ' is-failed';
       } else if (p.confirmed_label === 'hang') {
         tag = 'HÀNG';
         tagCls = 'tag-hang';
@@ -884,6 +890,7 @@ async def serve_control_ui():
             <span class="cell-type ${p.is_source ? 'type-src' : 'type-dest'}">${p.is_source ? 'NGUỒN' : 'ĐÍCH'}</span>
             <span class="process-code">${pcode}</span>
             ${p.pending_label ? `<span class="pending-time">Đã chờ ${Number(p.pending_elapsed || 0).toFixed(1)}s</span>` : ''}
+            ${p.last_ai_age !== null ? `<span class="pending-time">AI: ${Number(p.last_ai_age).toFixed(1)}s trước</span>` : ''}
           </div>
           <div class="cell-actions">
             <button class="cell-btn btn-b" onclick="sendBlock('${p.pos_id}')">Block</button>
