@@ -644,6 +644,8 @@ async def serve_control_ui():
       <input type="text" id="searchInput" placeholder="🔍 Tìm mã ô...">
       <button id="autoDispatchButton" class="btn-unblock-all" aria-pressed="false"
               onclick="toggleAutoDispatch()" disabled>Đang tải trạng thái cấp hàng</button>
+      <button class="btn-unblock-all" onclick="blockFiltered()">Block đang lọc</button>
+      <button class="btn-unblock-all" onclick="unblockFiltered()">Mở đang lọc</button>
       <button class="btn-unblock-all" onclick="unlockAll()">Mở hết Block/Lỗi</button>
     </div>
   </div>
@@ -778,6 +780,50 @@ async def serve_control_ui():
           showToast(`Đã Mở ${id}`);
           fetchData();
         }
+      } catch (e) { showToast(`Lỗi: ${e.message}`); }
+    }
+
+    function filteredPointIds() {
+      return rawPositions.filter(p => {
+        if (searchQuery && !p.pos_id.toLowerCase().includes(searchQuery)) return false;
+        if (currentFilter === 'alert') return p.is_blocked || p.is_failed;
+        if (currentFilter === 'hang') return p.confirmed_label === 'hang';
+        if (currentFilter !== 'all' && currentFilter !== 'alert' && currentFilter !== 'hang') {
+          return p.zone === currentFilter;
+        }
+        return true;
+      }).map(p => p.pos_id);
+    }
+
+    async function blockFiltered() {
+      const ids = filteredPointIds();
+      if (!ids.length) { showToast('Không có ô nào trong filter hiện tại'); return; }
+      if (!confirm(`Block ${ids.length} ô đang lọc?`)) return;
+      try {
+        const res = await fetch('/block_point', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({points: ids, group_id: currentArea})
+        });
+        if (!res.ok) throw new Error('Không block được các ô đang lọc');
+        showToast(`Đã Block ${ids.length} ô`);
+        fetchData();
+      } catch (e) { showToast(`Lỗi: ${e.message}`); }
+    }
+
+    async function unblockFiltered() {
+      const ids = filteredPointIds();
+      if (!ids.length) { showToast('Không có ô nào trong filter hiện tại'); return; }
+      if (!confirm(`Mở ${ids.length} ô đang lọc?`)) return;
+      try {
+        const res = await fetch('/unblock_point', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({points: ids, clear_task: true, group_id: currentArea})
+        });
+        if (!res.ok) throw new Error('Không mở được các ô đang lọc');
+        showToast(`Đã mở ${ids.length} ô`);
+        fetchData();
       } catch (e) { showToast(`Lỗi: ${e.message}`); }
     }
 
