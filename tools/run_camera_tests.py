@@ -19,10 +19,11 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     "cluster": ("camera_cluster", ["test_functional_scenarios", "test_assignment_stability",
-                                   "test_cluster_api", "test_model_catalog"]),
-    "ai": ("ai_service", ["test_assignment_stability", "test_multi_model_inference", "test_model_pool",
-                          "test_yolo_inference", "test_diagnostics.CaptureTests",
-                          "test_diagnostics.HTTPDiagnosticTests", "test_diagnostics.SummaryTests"]),
+                                   "test_cluster_api", "test_model_catalog", "test_roi_editor",
+                                   "test_camera_drafts", "test_group_preview"]),
+    "ai": ("ai_service", ["test_assignment_stability", "test_supervisor", "test_multi_model_inference", "test_model_pool",
+                          "test_yolo_inference", "test_diagnostics.CaptureTests", "test_diagnostics.SpawnTests",
+                          "test_diagnostics.HTTPDiagnosticTests", "test_diagnostics.SummaryTests", "test_live_preview"]),
 }
 
 
@@ -70,6 +71,10 @@ def run_child(suite_name, report_path):
     service, modules = SUITES[suite_name]
     os.chdir(ROOT / service)
     sys.path[:0] = [str(ROOT / service), str(ROOT / service / "tests")]
+    if suite_name == "ai":
+        # Cold imports on Windows can outlast the synthetic frames' 3s TTL.
+        # Import before setUp timestamps frames, as no new frames arrive in these tests.
+        import ultralytics
     suite = unittest.defaultTestLoader.loadTestsFromNames(modules)
     result = unittest.TextTestRunner(verbosity=2, resultclass=ReportResult).run(suite)
     report = {"suite": suite_name, "successful": result.wasSuccessful(), "tests_run": result.testsRun,
@@ -88,6 +93,10 @@ def run_parent(args):
                LOG_DIR=str(output / "logs"), YOLO_CONFIG_DIR=str(output / "ultralytics"))
     (output / "logs").mkdir(exist_ok=True)
     (output / "ultralytics").mkdir(exist_ok=True)
+    # Group toggles on the local installation must never affect virtual workers.
+    write_json(output / "groups.json", {"groups": {}})
+    env["CLUSTER_GROUP_CONFIG_PATH"] = str(output / "groups.json")
+    env["CLUSTER_BOOT_STATE_PATH"] = str(output / "test_boot.json")
     reports = []
     selected = list(SUITES) if args.suite == "all" else [args.suite]
     for name in selected:

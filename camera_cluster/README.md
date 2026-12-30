@@ -1,6 +1,8 @@
 # camera_cluster — Quản lý và phân chia camera
 
-Service độc lập chạy trên máy master, mặc định port 8002. Chỉ quản lý danh sách camera, đăng ký AI, heartbeat, quyền xử lý, thu hồi và cân lại camera. Không nạp model AI, không nhận/chuyển /ai-data, không có POS hoặc lệnh robot. Chưa triển khai HA.
+Service độc lập chạy trên máy Master, cổng mặc định 8002. Service quản lý danh sách, phân bổ camera và chuyển ảnh nhận diện theo yêu cầu xem trong LAN. Worker AI tiếp tục xử lý model và gửi dữ liệu nghiệp vụ trực tiếp cho logic_service. Chưa triển khai HA.
+
+Xem [hướng dẫn bật/tắt nhóm và xem nhận diện](../docs/camera-cluster-operations.md#bật-tắt-rtsp-theo-nhóm) cho hệ thống dùng cổng 4445.
 
 ## Kiến trúc đã chốt
 
@@ -10,9 +12,12 @@ flowchart LR
     subgraph MASTER["Máy master"]
         CC["camera_cluster :8002<br/>Quản lý, chia camera"]
         CFG["config/cameras.json"] --> CC
+        GROUPS["config/camera_groups.json"] --> CC
         LS["logic_service :8001<br/>Nhận điểm, xử lý nghiệp vụ, robot"]
     end
     AI <-->|"Đăng ký / heartbeat / assignment"| CC
+    AI -->|"JPEG theo yêu cầu"| CC
+    CC -->|"MJPEG"| VIEW["/roi#detect"]
     AI -->|"POST /ai-data: map điểm label/group_id"| LS
     LS --> R["Robot controller"]
 ```

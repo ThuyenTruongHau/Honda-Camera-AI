@@ -1,0 +1,44 @@
+.tabs { display:flex; gap:4px; padding:4px; background:#eef2f5; border-radius:10px }
+.tabs a { text-decoration:none; padding:7px 12px; border-radius:7px; color:#516274; font-weight:600 }
+.tabs [aria-current] { background:white; color:var(--teal); box-shadow:0 1px 4px #172c421c }
+body.monitoring :is(#newCamera,#apply,#summary) { display:none }
+#liveWarning,.groupPanel { grid-column:1/-1 }
+#liveWarning { color:#854711; padding:12px; border-radius:8px; background:#fff0dd }
+#monitor :is(h2,dd,p,code) { overflow-wrap:anywhere }
+#liveStage { aspect-ratio:4/3; display:grid; place-items:center }
+#liveImage,#liveMessage { position:absolute; inset:0; width:100%; height:100% }
+#liveImage { object-fit:contain }
+#liveMessage { display:grid; place-items:center; color:#dce7ed; background:#14212d; text-align:center; padding:24px }
+#liveState { overflow-wrap:anywhere }
+#liveRate { white-space:nowrap }
+.liveTools { flex-wrap:wrap; margin-top:16px }
+#liveDetails { display:grid; grid-template-columns:auto 1fr; gap:11px; margin:0; font-variant-numeric:tabular-nums }
+#liveDetails dt,#monitor p,.legend { color:var(--muted) }
+#liveDetails dd { margin:0; text-align:right; font-weight:600 }
+#monitor p { font-size:13px; margin:10px 0 16px }
+#liveLayers { display:grid; gap:10px; margin:25px 0 12px }
+#liveLayers legend { font-weight:600; padding-right:12px }
+#liveLayers label { display:flex; align-items:center; gap:7px; cursor:pointer }
+#liveLayers input { width:16px; height:16px; accent-color:var(--teal) }
+#liveLayers small { margin:0 }
+#liveList i,.legend i { width:9px; height:9px; flex:none; display:inline-block; background:#aab6c2; border-radius:50% }
+#liveList .ok,.legend i { background:#159865 }
+#liveList .problem { background:#df8327 }
+.legend { display:flex; align-items:center; gap:7px; font-size:13px; margin-left:auto }
+.legend i + i { background:#dd4545; margin-left:7px }
+#monitor #liveSlots { margin:auto 0 0; padding:11px; background:var(--tint); color:#096958; border-radius:8px }
+#monitor .groupPanel p { margin:14px 0 0 }
+#monitor .groupPanel p + h2 { margin-top:24px }
+#liveWorkers .incomplete { color:#9d551b; font-weight:600 }
+#liveGroups tr.off { color:#855224; background:#fff6e9 }
+.groupPanel h2 { margin-bottom:12px }
+#monitor .tableScroll { overflow:auto }
+#monitor th { white-space:nowrap }
+@media(max-width:900px) {
+  #monitor .sidebar { padding:0 10px 10px }
+  #liveList button { padding:7px 10px }
+  #liveList button span { max-width:150px }
+  #liveTitle { font-size:16px }
+  #liveGroup { display:none }
+  .tabs a { font-size:13px; padding:6px 8px }
+}

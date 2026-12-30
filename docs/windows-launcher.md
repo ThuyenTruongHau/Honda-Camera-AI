@@ -1,10 +1,10 @@
 ﻿# Chạy bằng BAT trên Windows
 
 `START_MASTER.bat` dùng đường dẫn tuyệt đối nên có thể đặt ở Desktop.
-`START_AI.bat` dùng đường dẫn tuyệt đối của bản dự án hiện tại tại `D:\Project\Step3\Honda-Camera-AI`, có thể đặt ở Desktop.
+`START_AI.bat` cũng dùng đường dẫn tuyệt đối. Kiểm tra đường dẫn môi trường và thư mục mã nguồn trên từng máy trước khi chạy.
 
 - Máy Master: nhấp đúp `START_MASTER.bat`, mở hai cửa sổ Logic (4446) và Camera Cluster (4445).
-- Mỗi máy AI: nhấp đúp `START_AI.bat`, chạy AI (8000) trong cửa sổ hiện tại.
+- Trên mỗi máy AI, nhấp đúp `START_AI.bat` để chạy `supervisor.py` và AI ở cổng 4444. Xem [cơ chế tự phục hồi](camera-cluster-operations.md).
 - Nhấn Ctrl+C trong từng cửa sổ service để dừng.
 
 Master gọi trực tiếp Python trong venv để chạy uvicorn; AI kích hoạt môi trường trước rồi gọi `uvicorn`. Cả hai không reload.
@@ -14,12 +14,12 @@ Cần cài thư viện và cấu hình `.env` đúng máy trước. Chạy Maste
 Đường dẫn môi trường đang dùng trong các file BAT:
 
 - Logic và Camera Cluster: dùng chung `D:\hanam\Honda-Camera\Honda\.venv` trên máy Master.
-- AI: `D:\Project\Step3\Honda-Camera-AI\.venv`.
+- AI dùng `venv2` trong thư mục `ai_service` được cấu hình ở `START_AI.bat`.
 
 Master gọi `D:\hanam\Honda-Camera\Honda\.venv\Scripts\python.exe`, không cần activate.
 Nếu venv Master đổi vị trí, sửa hai đường dẫn `python.exe` trong BAT.
 AI vẫn dùng `activate.bat`; sửa đường dẫn đó nếu môi trường AI đổi vị trí.
-Thư mục làm việc AI là `D:\Project\Step3\Honda-Camera-AI\ai_service`; sửa dòng `cd /d` nếu chuyển bản cài.
+Thư mục làm việc AI phải chứa `supervisor.py`, `main.py` và `.env` của đúng máy. Sửa dòng `cd /d` nếu chuyển bản cài.
 Hai thư mục mã nguồn Master đang được đặt là
 `D:\hanam\Honda-Camera\Honda\logic_service` và
 `D:\hanam\Honda-Camera\Honda\camera_cluster`; nếu vị trí thực tế khác, sửa hai đường dẫn `cd /d` trong BAT.

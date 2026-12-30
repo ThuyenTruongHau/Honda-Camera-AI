@@ -25,3 +25,5 @@ class AssignmentResponse(BaseModel):
     server_time: float
     heartbeat_interval: float = Field(default=3.0, gt=0)
     assignments: list[Assignment] = Field(default_factory=list)
+    # Validate optional preview data independently of camera leases.
+    preview_requests: Any = None

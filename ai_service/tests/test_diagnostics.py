@@ -303,10 +303,10 @@ class SpawnTests(unittest.TestCase):
             writer.release()
             health, frames = manager.dict(), manager.dict()
             authority = manager.dict({"cam1": {"epoch": 2, "deadline": time.monotonic() + 30}})
-            commands, events = ctx.Queue(), ctx.Queue()
+            commands, events = ctx.Queue(), manager.Queue()
             config = {"target_fps": 5, "cluster_capture_open_timeout_ms": 1000,
                       "cluster_capture_read_timeout_ms": 1000, "cluster_source_retry_delay": 1,
-                      "cluster_start_concurrency": 1, "log_dir": str(root / "logs")}
+                      "cluster_start_concurrency": 1, "log_dir": str(root / "logs"), "log_level": "INFO"}
             process = ctx.Process(target=capture_process, args=(commands, events, authority, frames, config, health))
             assignment = {"camera_id": "cam1", "assignment_epoch": 2, "camera_path": video, "roi": [],
                           "model_id": "hn_v1", "inference_group_id": "HN"}
@@ -334,9 +334,8 @@ class SpawnTests(unittest.TestCase):
                 if process.is_alive():
                     process.terminate()
                     process.join(5)
-                for channel in (commands, events):
-                    channel.close()
-                    channel.join_thread()
+                commands.close()
+                commands.join_thread()
 
 
 class HTTPDiagnosticTests(unittest.IsolatedAsyncioTestCase):

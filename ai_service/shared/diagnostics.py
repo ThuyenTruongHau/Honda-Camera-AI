@@ -38,6 +38,36 @@ def camera_summary(records, capture, detections, max_age, now=None):
             "all_detecting": bool(cameras) and detecting == len(cameras), "cameras": cameras}
 
 
+def box_details(boxes, names):
+    details = []
+    for x1, y1, x2, y2, confidence, class_id in boxes:
+        details.append({"xyxy": [x1, y1, x2, y2], "confidence": round(confidence, 4),
+                        "class_id": int(class_id), "label": names[int(class_id)]})
+    return details
+
+
+def draw_annotations(frame, details, rois, labels, layers="111"):
+    import cv2
+    canvas = frame.copy()
+    for box in (details if layers[1] == "1" else []):
+        x1, y1, x2, y2 = map(int, box["xyxy"])
+        cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 180, 0), 2)
+        text = box["label"] + (f' {box["confidence"]:.2f}' if layers[2] == "1" else "")
+        cv2.putText(canvas, text,
+                    (x1, max(15, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 180, 0), 1)
+    for roi in (rois if layers[0] == "1" else []):
+        name = str(roi["name"])
+        label = labels.get(normalize_point_id(name))
+        if label not in ("hang", "trong"):
+            continue
+        color = (0, 0, 255) if label == "hang" else (0, 255, 0)
+        x1, y1, x2, y2 = (int(roi[k]) for k in ("x1", "y1", "x2", "y2"))
+        cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
+        cv2.putText(canvas, f"{name}: {label}", (x1, max(15, y1 - 8)),
+                    cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1)
+    return canvas
+
+
 class DetectionEvidence:
     def __init__(self, config):
         self.config = config
@@ -77,33 +107,14 @@ class DetectionEvidence:
                      now - self.last_image.get(camera_id, float("-inf")) >= self.config.get("debug_snapshot_interval", 30))
         if not image_due:
             return
-        details = []
-        for x1, y1, x2, y2, confidence, class_id in boxes:
-            details.append({"xyxy": [x1, y1, x2, y2], "confidence": round(confidence, 4),
-                            "class_id": int(class_id), "label": names[int(class_id)]})
-        roi_keys = {str(r["name"]): normalize_point_id(r["name"]) for r in rois}
+        details = box_details(boxes, names)
         logger = get_logger("camera_ai_service")
         self.last_image[camera_id] = now
         temporary = None
         try:
             import cv2
             directory = Path(self.config.get("debug_snapshot_dir", "logs/snapshots"))
-            canvas = frame.copy()
-            for box in details:
-                x1, y1, x2, y2 = map(int, box["xyxy"])
-                cv2.rectangle(canvas, (x1, y1), (x2, y2), (255, 180, 0), 2)
-                cv2.putText(canvas, f'{box["label"]} {box["confidence"]:.2f}',
-                            (x1, max(15, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, .5, (255, 180, 0), 1)
-            for roi in rois:
-                name = str(roi["name"])
-                label = labels.get(roi_keys[name])
-                if label not in ("hang", "trong"):
-                    continue
-                color = (0, 0, 255) if label == "hang" else (0, 255, 0)
-                x1, y1, x2, y2 = (int(roi[k]) for k in ("x1", "y1", "x2", "y2"))
-                cv2.rectangle(canvas, (x1, y1), (x2, y2), color, 2)
-                cv2.putText(canvas, f"{name}: {label}", (x1, max(15, y1 - 8)),
-                            cv2.FONT_HERSHEY_SIMPLEX, .5, color, 1)
+            canvas = draw_annotations(frame, details, rois, labels)
             ok, encoded = cv2.imencode(".jpg", canvas)
             if not ok:
                 raise OSError("JPEG encoding failed")

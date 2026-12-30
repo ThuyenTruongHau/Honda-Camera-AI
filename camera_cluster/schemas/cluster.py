@@ -13,6 +13,8 @@ class RegisterRequest(Contract):
 class CameraClaim(Contract):
     camera_id: str = Field(min_length=1)
     assignment_epoch: int = Field(ge=1)
+    connected: bool | None = None
+    detecting: bool | None = None
 
 
 class HeartbeatRequest(RegisterRequest):

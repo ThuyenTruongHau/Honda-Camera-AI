@@ -8,6 +8,7 @@ from core.roi_geometry import DETECTION_CONFIDENCE_THRESHOLD, ROI_OVERLAP_THRESH
 from core.inference_config import ALLOWED_CLASS_NAMES, INFERENCE_CONFIG
 from shared.logger import setup_logger
 from shared.diagnostics import DetectionEvidence
+from services.preview import PreviewWriter
 from shared.model_runtime import load_detection_model
 from shared.model_pool import ModelPool
 
@@ -47,12 +48,13 @@ def select_batch(frames, authority, processed, last_selected, config, available_
     now = time.time()
     for key in list(frames.keys()):
         item = frames.get(key)
-        if (item and owns(authority, *key)
-                and item.get("model_id", "default") == authority.get(key[0], {}).get("model_id", "default")
+        grant = authority.get(key[0], {})
+        if (item and grant.get("epoch") == key[1] and grant["deadline"] > time.monotonic()
+                and item.get("model_id", "default") == grant.get("model_id", "default")
                 and (available_models is None or item.get("model_id", "default") in available_models)
                 and item["captured_at"] > processed.get(key, 0)
                 and now - item["captured_at"] <= config["cluster_max_frame_age"]):
-            candidates.append(item)
+            candidates.append(dict(item, preview=grant["preview"]) if grant.get("preview") else item)
     # A busy source can replace its latest frame on every pass. Scheduling by
     # observation age alone could starve it forever behind slower sources.
     candidates.sort(key=lambda item: (last_selected.get((item["camera_id"], item["assignment_epoch"]), 0), item["camera_id"]))
@@ -63,7 +65,7 @@ def select_batch(frames, authority, processed, last_selected, config, available_
     return [item for item in candidates if item.get("model_id", "default") == model_id][:limit]
 
 
-def infer_batch(model, device, batch, authority, results, evidence):
+def infer_batch(model, device, batch, authority, results, evidence, preview=None):
     predictions = model.predict([item["frame"] for item in batch], device=device, **INFERENCE_CONFIG)
     if len(predictions) != len(batch):
         raise ValueError("Inference must return one result per frame")
@@ -71,14 +73,21 @@ def infer_batch(model, device, batch, authority, results, evidence):
         boxes = prediction.boxes.data.tolist() if prediction.boxes is not None else []
         labels = labels_for_rois(boxes, prediction.names, item["roi"])
         if publish_result(item, labels, authority, results):
+            if preview and item.get("preview"):
+                try:
+                    preview.offer(item, boxes, prediction.names, labels)
+                except Exception:
+                    # A dropped preview must never mark a loaded model as failed.
+                    pass
             evidence.record(item["camera_id"], item["frame"], boxes, prediction.names,
                             item["roi"], labels,
                             camera_name=item.get("camera_name") or item["camera_id"])
 
 
-def detector_process(authority, frames, results, health, stop, config):
+def detector_process(authority, frames, results, health, stop, config, preview_slots=None):
     logger = setup_logger("camera_ai_service", config.get("log_level"), log_dir=config.get("log_dir"))
     evidence = DetectionEvidence(config)
+    preview = PreviewWriter(preview_slots) if preview_slots else None
     health.update(ready=False, initialized=False, busy_since=0.0, error=False,
                   loading_since=0.0, loading_model_id="")
     pool = None
@@ -106,7 +115,7 @@ def detector_process(authority, frames, results, health, stop, config):
             mid = batch[0].get("model_id", "default")
             selection_round += 1
             try:
-                infer_batch(*pool.loaded[mid], batch, authority, results, evidence)
+                infer_batch(*pool.loaded[mid], batch, authority, results, evidence, preview)
                 for item in batch:
                     key = (item["camera_id"], item["assignment_epoch"])
                     processed[key] = item["captured_at"]

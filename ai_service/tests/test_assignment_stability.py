@@ -193,6 +193,118 @@ class AssignmentStabilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(service.commands[0].get_nowait()["action"], "STOP")
         self.assertEqual(service.results, {})
 
+    async def test_master_restart_drains_then_recovers_all_30_after_epoch_rollback(self):
+        """Ten cameras overlap the new assignment. A previous boot must not fence them forever."""
+        service = self.service()
+        base = service.assignments.pop("cam1")
+        base.pop("process")
+        service.authority.clear()
+        base["roi"] = [{"name": "123", "x1": 0, "y1": 0, "x2": 60, "y2": 60}]
+        now = time.time()
+
+        def assignment(n, generation):
+            return dict(base, camera_id=f"cam{n}", assignment_epoch=(generation << 32) + 1,
+                        lease_expires_at=now + 60)
+
+        old = [assignment(n, 24) for n in range(30)]
+        new = [assignment(n, 7) for n in range(20, 50)]
+        await service.reconcile(AssignmentResponse(worker_id=service.worker_id, server_time=now,
+                                                  assignments=old), time.monotonic())
+        self.assertEqual(len(service.assignments), 30)
+        service.commands[0] = queue.Queue()
+        calls = []
+
+        def respond(request):
+            calls.append(request.url.path)
+            if len(calls) == 1:
+                return httpx.Response(409)
+            if request.url.path == "/cluster/register":
+                self.assertFalse(service.assignments)
+                return httpx.Response(200, json={})
+            return httpx.Response(200, json=dict(worker_id=service.worker_id, server_time=now, assignments=new))
+
+        async def drive(_):
+            if len(calls) == 1:
+                self.assertFalse(service.authority)
+                self.assertEqual(len(service.stopping), 30)
+                for row in old:
+                    service.events.put(dict(camera_id=row["camera_id"], assignment_epoch=row["assignment_epoch"]))
+                await self.watchdog_once(service)
+                self.assertEqual(len(service.rejected), 30)
+                service.running = True
+            else:
+                service.running = False
+
+        async with httpx.AsyncClient(base_url="http://cluster", transport=httpx.MockTransport(respond)) as client:
+            service.client = client
+            with patch("services.cluster_runtime.asyncio.sleep", side_effect=drive):
+                await service._control_loop()
+        self.assertEqual(calls, ["/cluster/heartbeat", "/cluster/register", "/cluster/heartbeat"])
+        self.assertEqual(set(service.assignments), {row["camera_id"] for row in new})
+        self.assertEqual(len(service.authority), 30)
+        self.assertFalse(service._missing_assignments())
+        self.assertEqual(service.commands[0].qsize(), 60)  # 30 STOP and 30 START
+        service.running = True
+        service.events.put(dict(camera_id="cam21", assignment_epoch=old[21]["assignment_epoch"]))
+        await self.watchdog_once(service)
+        self.assertEqual(service.commands[0].qsize(), 60)
+        self.assertEqual(len(service.assignments), 30)
+
+    async def test_no_register_or_clear_fences_until_old_streams_are_stopped(self):
+        service = self.service()
+        service.registered = False
+        service.rejected["previous"] = 90
+        self.assertFalse(await service._register())
+        self.assertIn("cam1", service.stopping)
+        self.assertFalse(await service._register())
+        self.assertEqual(service.commands[0].qsize(), 1)
+        self.assertEqual(service.rejected, {"previous": 90})
+
+    async def test_same_session_rejected_epoch_does_not_restart(self):
+        service = self.service()
+        record = dict(service.assignments["cam1"])
+        record.pop("process")
+        service._stop_camera("cam1")
+        service.events.put(dict(camera_id="cam1", assignment_epoch=2))
+        await self.watchdog_once(service)
+        reply = AssignmentResponse(worker_id=service.worker_id, server_time=time.time(), assignments=[record])
+        await service.reconcile(reply, time.monotonic())
+        self.assertFalse(service.assignments)
+        self.assertEqual(service._missing_assignments(), ["cam1"])
+
+    async def test_lost_register_response_preserves_epoch_fences(self):
+        service = self.service()
+        service.registered = False
+        service.assignments.clear()
+        service.authority.clear()
+        service.rejected["cam1"] = 2
+        async with httpx.AsyncClient(base_url="http://cluster", transport=httpx.MockTransport(
+                lambda request: httpx.Response(503))) as client:
+            service.client = client
+            with self.assertRaises(httpx.HTTPStatusError):
+                await service._register()
+        self.assertFalse(service.registered)
+        self.assertEqual(service.rejected, {"cam1": 2})
+
+    async def test_hung_capture_is_recovered_without_expiring_worker_lease(self):
+        service = self.service()
+        service.capture_started["cam1"] = time.monotonic() - 100
+        service.camera_health["cam1", 2].update(status="CONNECTING", progress_at=time.monotonic() - 100)
+        service.processes[0].is_alive.side_effect = [True, True, False]
+        with patch.object(service, "_spawn_capture") as restart:
+            await self.watchdog_once(service)
+        restart.assert_called_once_with(0)
+        self.assertTrue(owns(service.authority, "cam1", 2))
+        self.assertEqual(service.commands[0].get_nowait()["action"], "START")
+
+    async def test_rtsp_retry_progress_is_not_a_stuck_capture(self):
+        service = self.service()
+        service.capture_started["cam1"] = time.monotonic() - 100
+        service.camera_health["cam1", 2].update(status="OPEN_FAILED", progress_at=time.monotonic())
+        with patch.object(service, "_spawn_capture") as restart:
+            await self.watchdog_once(service)
+        restart.assert_not_called()
+
     async def test_same_assignment_renews_without_reopening_camera(self):
         service = self.service()
         assignment = {k: v for k, v in service.assignments["cam1"].items() if k != "process"}

@@ -45,7 +45,7 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
 
     def update(status, **details):
         if camera_health is not None:
-            camera_health[key] = {"status": status, "attempts": attempts,
+            camera_health[key] = {"status": status, "attempts": attempts, "progress_at": time.monotonic(),
                                   "frames_received": frame_count, "last_frame_at": last_frame_at, **details}
 
     try:
@@ -114,7 +114,10 @@ def capture_camera(assignment, authority, frames, stop, config, opening, camera_
     finally:
         if cap is not None:
             cap.release()
-        frames.pop(key, None)
+        try:
+            del frames[key]
+        except KeyError:
+            pass
         update("STOPPED")
         logger.info("RTSP_STOPPED camera_id=%s epoch=%s frames_received=%s", cid, epoch, frame_count)
 

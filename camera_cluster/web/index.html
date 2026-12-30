@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cấu hình ROI camera</title>
   <link rel="stylesheet" href="/roi/assets/editor.css">
+  <link rel="stylesheet" href="/roi/assets/preview.css">
   <script defer src="/roi/assets/editor.js"></script>
+  <script defer src="/roi/assets/preview.js"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -21,12 +23,13 @@
 </svg>
 <header><div class="wrap">
   <div class="brand"><svg aria-hidden="true"><use href="#focus"/></svg></div>
-  <h1>Cấu hình ROI</h1><span class="divider"></span><span class="sub">Camera Cluster</span>
+  <h1>Camera Cluster</h1><span class="divider"></span>
+  <div class="tabs"><a href="#roi" id="editTab">Cấu hình ROI</a><a href="#detect" id="detectTab">Xem nhận diện</a></div>
   <span id="summary"></span>
   <button id="newCamera" disabled><svg aria-hidden="true"><use href="#plus"/></svg>Thêm camera</button>
   <button id="apply" class="primary" disabled>Áp dụng (0)</button>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="editorPanel">
   <div id="notice" role="status" hidden></div>
   <fieldset class="panel" id="draft" hidden>
     <div class="bar">
@@ -96,6 +99,59 @@
     <button id="nextDraft" class="primary" hidden>Lưu và thêm tiếp</button>
     <button id="save" class="primary" disabled><svg aria-hidden="true"><use href="#check"/></svg>Lưu và áp dụng</button>
   </footer>
+</main>
+<main class="wrap" id="monitor" hidden>
+  <div id="liveWarning" role="alert" hidden></div>
+  <aside class="panel sidebar">
+    <h2>Camera <span class="count" id="liveCount"></span></h2>
+    <label class="search"><svg aria-hidden="true"><use href="#searchIcon"/></svg><input type="search" id="liveSearch" placeholder="Tên, nhóm, máy AI…" aria-label="Tìm camera nhận diện"></label>
+    <nav id="liveList" aria-label="Trạng thái camera theo nhóm"></nav>
+  </aside>
+  <section class="panel workspace">
+    <div class="bar">
+      <h2 id="liveTitle">Chọn camera</h2>
+      <span class="count" id="liveGroup"></span>
+      <button id="livePause" disabled>Tạm dừng</button>
+    </div>
+    <div id="liveStage" class="stage">
+      <img id="liveImage" alt="Khung hình nhận diện">
+      <div id="liveMessage" role="status">Chọn camera để xem nhận diện.</div>
+    </div>
+    <div class="strip"><span id="liveState">Đang chờ</span><span id="liveRate"></span></div>
+    <div class="tools liveTools">
+      <button id="liveSave" disabled>Lưu ảnh</button>
+      <button id="liveFull">Toàn màn hình</button>
+      <span class="legend"><i></i>Trống <i></i>Có hàng</span>
+    </div>
+  </section>
+  <aside class="panel inspector">
+    <h2>Luồng nhận diện</h2>
+    <p id="liveId"></p>
+    <dl id="liveDetails"></dl>
+    <fieldset id="liveLayers">
+      <legend>Lớp hiển thị</legend>
+      <label><input id="liveRoi" type="checkbox" checked> Vùng ROI và mã điểm</label>
+      <label><input id="liveBoxes" type="checkbox" checked> Khung đối tượng</label>
+      <label><input id="liveConf" type="checkbox" checked> Độ tin cậy</label>
+      <small>Dùng chung cho mọi người đang xem camera này.</small>
+    </fieldset>
+    <p id="liveSlots"></p>
+  </aside>
+  <section class="panel groupPanel">
+    <h2>Luồng RTSP theo nhóm</h2>
+    <div class="tableScroll">
+      <table><thead><tr><th>Group ID</th><th>Trạng thái</th><th>Tổng</th><th>Tắt riêng</th><th>Chờ bật</th><th>Đã giao</th><th>AI xác nhận</th><th>Có ảnh</th><th>Nhận diện</th></tr></thead>
+        <tbody id="liveGroups"></tbody>
+      </table>
+    </div>
+    <p>Đổi <code>enabled</code> trong <code>camera_groups.json</code> trên Master để bật hoặc tắt nhóm.</p>
+    <h2>Phân bổ theo máy AI</h2>
+    <div class="tableScroll">
+      <table><thead><tr><th>Máy AI</th><th>Đã giao</th><th>AI xác nhận</th><th>Có ảnh</th><th>Nhận diện</th><th>Heartbeat trước</th></tr></thead>
+        <tbody id="liveWorkers"></tbody>
+      </table>
+    </div>
+  </section>
 </main>
 <dialog id="review" aria-labelledby="reviewTitle">
   <h2 id="reviewTitle">Xác nhận áp dụng camera</h2>

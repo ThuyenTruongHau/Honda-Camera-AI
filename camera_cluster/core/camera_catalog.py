@@ -46,7 +46,7 @@ class InferenceGroup(BaseModel):
     model_id: str = Field(min_length=1, max_length=128)
 
 
-def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024 * 1024):
+def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024 * 1024, *, include_disabled=False):
     target = service_path(path)
     with target.open("rb") as source:
         raw = source.read(max_bytes + 1)
@@ -95,6 +95,8 @@ def load_camera_catalog(path, max_cameras=1000, max_rois=256, max_bytes=8 * 1024
         if len(camera.roi) > max_rois:
             raise ValueError("Camera exceeds configured ROI count limit")
         if not camera.enabled:
+            if include_disabled:
+                cameras.append(dict(_id=cid, enabled=False, group_id=camera.group_id))
             continue
         names = {roi.name for roi in camera.roi}
         if len(names) != len(camera.roi) or positions.intersection(names):

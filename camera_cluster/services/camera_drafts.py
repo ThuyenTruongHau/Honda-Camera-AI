@@ -169,9 +169,10 @@ class DraftList:
 async def apply_drafts(runtime, drafts):
     with tempfile.TemporaryDirectory(dir=drafts.path.parent, prefix=".camera-") as folder:
         additions, commit = await asyncio.to_thread(drafts.prepare, runtime, Path(folder) / "cameras.json")
-        await runtime.add_cameras(additions, commit)
+        queued = await runtime.add_cameras(additions, commit)
+        runtime.disabled_cameras.update({c["camera_id"]: c["group_id"] for c in drafts.items if not c["enabled"]})
     try:
         drafts.file.unlink(missing_ok=True)
     except OSError:
         logging.getLogger("camera_cluster").warning("Applied draft file pending cleanup")
-    return dict(added=len(drafts.items), enabled=len(additions))
+    return dict(added=len(drafts.items), enabled=queued)

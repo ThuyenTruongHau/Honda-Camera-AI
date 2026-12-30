@@ -55,6 +55,7 @@ def editor_regions(regions):
 async def cameras(runtime=Depends(ready)):
     return {"max_rois": runtime.config.cluster_max_rois_per_camera,
             "cameras": [dict(camera_id=cid, camera_name=c["camera_name"], group_id=c["group_id"],
+                             group_disabled=runtime.group_disabled(cid),
                              roi=editor_regions(c["roi"]), revision=revision(c["roi"]))
                         for cid, c in runtime.catalog.items()]}
 
@@ -80,10 +81,12 @@ def snapshot_jpeg(url):
 
 
 @router.get("/api/roi/cameras/{camera_id}/snapshot", response_class=Response)
-def snapshot(source=Depends(camera)):
+async def snapshot(camera_id: str, source=Depends(camera), runtime=Depends(ready)):
+    if runtime.group_disabled(camera_id):
+        raise HTTPException(409, "Nhóm camera đang tắt.")
     if not source["camera_path"].lower().startswith(("rtsp://", "rtsps://")):
         raise HTTPException(422, "Camera chưa cấu hình RTSP.")
-    return capture(source["camera_path"])
+    return await asyncio.to_thread(capture, source["camera_path"])
 
 
 def capture(url):

@@ -262,6 +262,31 @@ class CameraDistributionScenarios(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(epoch > before[cid][1] for cid, (_, epoch) in self.placement().items()))
         await self.checkpoint("after-master-restart")
 
+    async def test_restart_120_cameras_repeated_and_claims_visible(self):
+        """Four workers, 60s lease. Re-register via HTTP 409 after each restart."""
+        await self.stop_master()
+        self.cameras = self.make_catalog(120)
+        for cycle in range(3):
+            if cycle:
+                await self.stop_master()
+            await self.start_master()
+            await self.advance(59)
+            self.assertTrue(all(r["owner_worker_id"] is None for r in self.runtime.repo.rows.values()))
+            await self.advance(12)
+            self.assert_counts([30] * 4)
+            state = await self.runtime.state()
+            self.assertEqual([w["confirmed_count"] for w in state["workers"]], [30] * 4)
+            wid = self.worker_ids[-1]
+            claims = list(self.workers[wid]["assignments"].values())[:20]
+            await self.client.post("/cluster/heartbeat", json={"worker_id": wid, "ready": True, "cameras": [
+                {"camera_id": a["camera_id"], "assignment_epoch": a["assignment_epoch"]} for a in claims]})
+            worker = next(w for w in (await self.runtime.state())["workers"] if w["worker_id"] == wid)
+            self.assertEqual((worker["assigned_count"], worker["confirmed_count"]), (30, 20))
+            self.assertEqual(len(worker["missing_claims"]), 10)
+            await self.advance(6)
+            self.assertEqual(sum(w["confirmed_count"] for w in (await self.runtime.state())["workers"]), 120)
+            await self.checkpoint(f"restart-120-{cycle}")
+
     async def test_tc15_uneven_and_small_catalogs(self):
         """TC15: 101 cameras -> 26/25/25/25; three cameras -> 1/1/1/0."""
         for count, expected in ((101, [26, 25, 25, 25]), (3, [1, 1, 1, 0])):

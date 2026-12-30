@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from api.cluster import router
 from api.roi import router as roi_router
+from api.preview import router as preview_router
 from fastapi.staticfiles import StaticFiles
 from core.camera_catalog import SERVICE_ROOT
 from core.config import Settings
@@ -31,6 +32,7 @@ async def lifespan(app):
 app = FastAPI(title="Camera Cluster Coordinator", version="1.0.0", lifespan=lifespan)
 app.include_router(router)
 app.include_router(roi_router)
+app.include_router(preview_router)
 app.mount("/roi/assets", StaticFiles(directory=SERVICE_ROOT / "web"), name="roi_assets")
 
 

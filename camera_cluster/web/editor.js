@@ -54,7 +54,7 @@ function listCameras() {
       const btn = document.createElement("button");
       btn.innerHTML = '<svg aria-hidden="true"><use href="#cam"/></svg><span></span><small></small>';
       btn.querySelector("span").textContent = label(cam);
-      btn.querySelector("small").textContent = cam.roi.length + " ROI";
+      btn.querySelector("small").textContent = cam.group_disabled ? "Tắt nhóm" : cam.roi.length + " ROI";
       btn.classList.toggle("active", cam === current);
       btn.classList.toggle("pending", !!cam.draft);
       btn.title = cam.camera_id;
@@ -65,7 +65,7 @@ function listCameras() {
   if (!groups.size) nav.textContent = "Không có camera phù hợp.";
 }
 async function refresh() {
-  if (!current) return;
+  if (!current || $("editorPanel").hidden) return;
   if (current.draft && !streamUrl() && !current.camera_id) {
     $("placeholder").textContent = "Nhập đường dẫn RTSP để lấy ảnh.";
     return;
@@ -131,7 +131,8 @@ function openCamera(cam) {
   }
   reset();
   listCameras();
-  if (cam.camera_id) refresh();
+  if (cam.group_disabled) $("placeholder").textContent = "Nhóm camera đang tắt.";
+  else if (cam.camera_id) refresh();
   else if (!saving) $("camera_path").focus();
   if (!cam.draft) checkStatus(cam);
 }
@@ -342,6 +343,7 @@ $("reset").onclick = () => {
   if (confirm("Hủy các thay đổi chưa lưu?")) openCamera(current);
 };
 window.onkeydown = e => {
+  if ($("editorPanel").hidden) return;
   if (e.key === "Escape" && (drag || mode)) draw("");
 };
 window.onbeforeunload = e => {
@@ -350,6 +352,7 @@ window.onbeforeunload = e => {
 
 async function checkStatus(cam, saved = false, attempt = 0) {
   clearTimeout(polling);
+  if ($("editorPanel").hidden) return;
   const revision = cam.revision;
   try {
     const data = await (await fetchData(endpoint() + "/status")).json();
@@ -359,11 +362,16 @@ async function checkStatus(cam, saved = false, attempt = 0) {
       return;
     }
     const prefix = saved ? "Đã lưu ROI. " : "";
+    if (cam.group_disabled !== (data.status === "disabled")) {
+      cam.group_disabled = data.status === "disabled";
+      listCameras();
+    }
     if (data.status === "confirmed") {
       message(prefix + "Máy AI đã xác nhận phiên camera.", "ok");
       return;
     }
-    message(prefix + (data.status === "queued" ? "Đang chờ đến đợt kích hoạt." :
+    message(prefix + (data.status === "disabled" ? "Nhóm đang tắt. Camera sẽ chờ bật nhóm." :
+      data.status === "queued" ? "Đang chờ đến đợt kích hoạt." :
       data.status === "unassigned" ? "Đang chờ phân công máy AI." : "Đang chờ máy AI xác nhận phiên mới…"));
   } catch {
     if (cam !== current || revision !== cam.revision || saving || dirty()) return;
@@ -590,4 +598,4 @@ $("confirmApply").onclick = () => {
     }
   });
 };
-init();
+if (location.hash !== "#detect") init();

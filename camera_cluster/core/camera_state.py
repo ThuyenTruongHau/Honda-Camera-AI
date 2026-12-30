@@ -34,6 +34,7 @@ class ActivationQueue:
     def __init__(self, settings):
         self.path = editor_directory(settings) / "activation.json"
         self.pending = []
+        self.disabled_groups = set()
         self.next_at = 0
 
     def restore(self, catalog):
@@ -42,6 +43,8 @@ class ActivationQueue:
             # An interrupted apply may have staged IDs before replacing the catalog.
             self.pending = [cid for cid in data["pending"] if cid in catalog]
             self.next_at = float(data["next_at"])
+            self.disabled_groups = set(data.get("disabled_groups", []))
 
-    def persist(self, pending, next_at):
-        write_json(self.path, dict(pending=pending, next_at=next_at))
+    def persist(self, pending, next_at, disabled=None):
+        groups = self.disabled_groups if disabled is None else disabled
+        write_json(self.path, dict(pending=pending, next_at=next_at, disabled_groups=sorted(groups)))

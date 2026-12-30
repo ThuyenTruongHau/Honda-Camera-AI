@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     cluster_http_timeout: float = Field(default=2.0, gt=0)
     cluster_lease_margin: float = Field(default=1.0, ge=0)
     cluster_max_frame_age: float = Field(default=3.0, gt=0)
+    cluster_preview_enabled: bool = True
     cluster_report_interval: float = Field(default=1.0, gt=0)
     cluster_report_batch_size: int = Field(default=32, ge=1)
     cluster_inference_batch_size: int = Field(default=4, ge=1)
@@ -50,6 +51,8 @@ class Settings(BaseSettings):
     cluster_capture_open_timeout_ms: int = Field(default=4000, ge=1)
     cluster_capture_read_timeout_ms: int = Field(default=4000, ge=1)
     cluster_camera_stop_timeout: float = Field(default=6.0, gt=0)
+    cluster_capture_stall_timeout: float = Field(default=45.0, gt=0)
+    cluster_supervisor_timeout: float = Field(default=75.0, ge=50)
     cluster_start_concurrency: int = Field(default=8, ge=1)
     cluster_source_retry_delay: float = Field(default=2.0, gt=0)
     cluster_process_restart_delay: float = Field(default=3.0, gt=0)

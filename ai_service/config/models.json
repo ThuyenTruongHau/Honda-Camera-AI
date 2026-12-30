@@ -7,6 +7,18 @@
     "Hanam": {
       "weight_path": "weights/model-pt-290426.engine",
       "batch_size": 4
+    },
+    "Hanam_medium": {
+      "weight_path": "weights/ModelHondaHNStep2_14122603_medium.engine",
+      "batch_size": 4
+    },
+    "Hanam_low": {
+      "weight_path": "weights/ModelHondaHNStep2_14122601_low.engine",
+      "batch_size": 4
+    },
+    "Hanam_special": {
+      "weight_path": "weights/ModelHondaHNStep2_14122602_special.engine",
+      "batch_size": 4
     }
   }
 }
